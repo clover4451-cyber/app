@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>드라켄밀러 · 장우진 핵심 지표 체커</title>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --green-border: #a7f3d0;
+      --yellow: #d97706;
+      --yellow-bg: #fffbeb;
+      --yellow-border: #fde68a;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --tag-druck: #312e81;
+      --tag-druck-bg: #e0e7ff;
+      --tag-jang: #0f766e;
+      --tag-jang-bg: #ccfbf1;
+      --tag-both: #334155;
+      --tag-both-bg: #e2e8f0;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 15px;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px 48px;
+    }
+
+    /* Sticky Top Summary Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 14px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .brand-title {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .thermometer-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 16px;
+    }
+
+    .thermo-score {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .thermo-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .thermo-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .regime-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .regime-green { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+    .regime-yellow { background: var(--yellow-bg); color: var(--yellow); border-color: var(--yellow-border); }
+    .regime-red { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 14.5px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-soft); border-color: #94a3b8; }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.65; cursor: wait; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover {
+      background: #1e40af;
+      border-color: #1e40af;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Calm Refresh Notice */
+    .notice {
+      display: none;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-size: 14.5px;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .notice.show { display: flex; }
+    .notice.success {
+      border-color: var(--green-border);
+      background: var(--green-bg);
+      color: #065f46;
+    }
+    .notice-close {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 4px;
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    /* Risk Alert Banner */
+    .risk-banner {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      border: 1px solid var(--red-border);
+      background: var(--red-bg);
+      box-shadow: var(--shadow-sm);
+    }
+    .risk-banner.safe {
+      border-color: var(--green-border);
+      background: var(--green-bg);
+    }
+
+    .risk-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .risk-banner.safe .risk-header {
+      margin-bottom: 0;
+    }
+
+    .risk-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #991b1b;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .risk-banner.safe .risk-title {
+      color: #065f46;
+    }
+
+    .risk-count-badge {
+      background: #dc2626;
+      color: #ffffff;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .risk-banner.safe .risk-count-badge {
+      background: #059669;
+    }
+
+    .risk-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .risk-item {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 13.5px;
+    }
+    .risk-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+    .risk-item-name {
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .risk-item-val {
+      font-weight: 800;
+      color: #dc2626;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .risk-item-desc {
+      color: #475569;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .risk-item-rule {
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #b91c1c;
+    }
+
+    /* Filter & Legend Strip */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chip.active {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-title {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-top: 4px;
+    }
+
+    /* Section Card & Table */
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .section-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .section-desc {
+      margin: 3px 0 0;
+      font-size: 13.5px;
+      color: var(--text-sub);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 960px;
+    }
+
+    thead th {
+      text-align: left;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #f8fafc;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 14px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 15px;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr.row-red {
+      background: #fffafa;
+    }
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .ind-name {
+      font-weight: 700;
+      color: var(--text);
+      font-size: 15.5px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ind-en {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: #f1f5f9;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .ind-easy {
+      margin-top: 4px;
+      font-size: 13.5px;
+      color: #334155;
+      line-height: 1.45;
+    }
+
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-druck { background: var(--tag-druck-bg); color: var(--tag-druck); }
+    .badge-jang { background: var(--tag-jang-bg); color: var(--tag-jang); }
+    .badge-both { background: var(--tag-both-bg); color: var(--tag-both); }
+
+    .val-readout {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 17px;
+      font-variant-numeric: tabular-nums;
+    }
+    .val-unit {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .val-date {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .delta-text {
+      font-size: 13.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .delta-up { color: #b91c1c; }
+    .delta-down { color: #0369a1; }
+    .delta-flat { color: var(--text-muted); }
+
+    .signal-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: flex-start;
+    }
+
+    .dir-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .why-text {
+      font-size: 13.5px;
+      color: var(--text-sub);
+      line-height: 1.45;
+      max-width: 310px;
+    }
+
+    .source-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      white-space: nowrap;
+    }
+    .source-link:hover {
+      background: #dbeafe;
+      text-decoration: none;
+    }
+
+    /* Visuals & Summary */
+    .visuals-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .viz-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .viz-title {
+      margin: 0 0 4px;
+      font-size: 16.5px;
+      font-weight: 800;
+    }
+
+    .viz-sub {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .summary-card h3 {
+      margin: 0 0 10px;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .summary-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-sub);
+      font-size: 14.5px;
+      line-height: 1.65;
+    }
+    .summary-list li {
+      margin-bottom: 6px;
+    }
+
+    .footer-note {
+      margin-top: 22px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Glossary Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 780px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      font-size: 14.5px;
+    }
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      justify-content: flex-end;
+    }
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .glossary-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--surface-soft);
+    }
+    .glossary-term {
+      font-weight: 800;
+      color: var(--accent);
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+    .glossary-desc {
+      font-size: 13.5px;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
+
+    @media (max-width: 1120px) {
+      .risk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .visuals-grid, .summary-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .app-shell { padding: 12px 12px 36px; }
+      .topbar { position: static; padding: 12px 14px; }
+      .brand-title { font-size: 18px; }
+      .kpi-grid, .risk-grid, .glossary-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Summary Bar (Simple Read-Only Controls) -->
+    <header class="topbar">
+      <div class="brand-group">
+        <h1 class="brand-title">📊 드라켄밀러 · 장우진 핵심 지표 체커</h1>
+        <div class="brand-sub" id="lastUpdatedText">데이터 기준일: 2026-12-29 검증치 (읽기 전용 · 쉬운 한글 설명)</div>
+      </div>
+
+      <div class="thermometer-bar" aria-live="polite">
+        <div>
+          <div class="thermo-label">전체 시장 온도계</div>
+          <div class="thermo-score" id="thermoScore">--점</div>
+        </div>
+        <div class="thermo-meta">
+          <span class="regime-pill regime-red" id="thermoBadge">계산 중...</span>
+          <span style="font-size:12.5px; color:#64748b;" id="thermoCountText">🟢 0 · 🟡 0 · 🔴 0</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="btnRefresh" type="button">🔄 최신 지표 갱신</button>
+        <button class="btn" id="btnGlossary" type="button">📘 초보자 용어 가이드</button>
+      </div>
+    </header>
+
+    <!-- Calm Inline Notice for Refresh / CORS -->
+    <div class="notice" id="statusNotice" role="status">
+      <div id="statusNoticeText"></div>
+      <button class="notice-close" id="btnCloseNotice" type="button" aria-label="안내 닫기">&times;</button>
+    </div>
+
+    <!-- Automatic Risk Signal Alert Banner -->
+    <section class="risk-banner" id="riskBanner" aria-live="polite">
+      <div class="risk-header">
+        <h2 class="risk-title" id="riskTitle">⚠️ 위험·경계 신호 감지 중...</h2>
+        <span class="risk-count-badge" id="riskCountBadge">0건</span>
+      </div>
+      <div class="risk-grid" id="riskGrid"></div>
+    </section>
+
+    <!-- Filters & Legend -->
+    <div class="toolbar">
+      <div class="filters" id="filterBar">
+        <button class="chip active" data-filter="all" type="button">전체</button>
+        <button class="chip" data-filter="red" type="button">🔴 위험·경계만</button>
+        <button class="chip" data-filter="yellow" type="button">🟡 중립·관찰만</button>
+        <button class="chip" data-filter="green" type="button">🟢 유리·완화만</button>
+        <button class="chip" data-filter="드러켄밀러" type="button">드러켄밀러</button>
+        <button class="chip" data-filter="장우진" type="button">장우진</button>
+        <button class="chip" data-filter="공통" type="button">공통</button>
+      </div>
+      <div class="legend-row">
+        <span class="legend-item">🟢 유리/완화 (돈이 풀리거나 안정)</span>
+        <span class="legend-item">🟡 중립/관찰 (방향성 탐색)</span>
+        <span class="legend-item">🔴 경계/긴축 (금리·물가·유동성 부담)</span>
+      </div>
+    </div>
+
+    <!-- Top KPI Strip -->
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <!-- Axis 1: Druckenmiller Macro & Liquidity -->
+    <section class="section-card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">💧 드러켄밀러 매크로 · 유동성 축</h2>
+          <p class="section-desc">“주가를 움직이는 건 당장의 기업 실적(EPS)이 아니라 <strong>중앙은행과 유동성</strong>이다.” — 금리·돈의 수도꼭지·물가 중심 점검</p>
+        </div>
+        <span class="regime-pill regime-yellow" id="druckSummaryPill">-</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 30%;">지표명 · 쉬운 한글 풀이</th>
+              <th style="width: 9%;">출처 축</th>
+              <th style="width: 12%;">최신 수치</th>
+              <th style="width: 11%;">이전 대비</th>
+              <th style="width: 15%;">신호등 · 유불리 기준</th>
+              <th style="width: 15%;">한줄 해석 (왜 중요한가)</th>
+              <th style="width: 8%;">공식 확인</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyDruck"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Axis 2: Jang Woo-jin Practical Check -->
+    <section class="section-card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">🧭 범송공자 장우진 실전 체크 축</h2>
+          <p class="section-desc"><strong>3고(고금리·고환율·고유가)</strong> 유동성 결핍 여부, <strong>재무부 통장(TGA)</strong> 흡수, <strong>크레딧(신용위기)</strong>, 주요 증시 추세 점검</p>
+        </div>
+        <span class="regime-pill regime-yellow" id="jangSummaryPill">-</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 30%;">지표명 · 쉬운 한글 풀이</th>
+              <th style="width: 9%;">출처 축</th>
+              <th style="width: 12%;">최신 수치</th>
+              <th style="width: 11%;">이전 대비</th>
+              <th style="width: 15%;">신호등 · 유불리 기준</th>
+              <th style="width: 15%;">한줄 해석 (왜 중요한가)</th>
+              <th style="width: 8%;">공식 확인</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyJang"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Pure SVG Visuals -->
+    <section class="visuals-grid">
+      <div class="viz-card">
+        <h3 class="viz-title">🌡️ 유동성 · 리스크 종합 온도계</h3>
+        <p class="viz-sub">전체 지표 신호를 0점(긴축·경계) ~ 100점(완화·유리)으로 환산한 게이지입니다.</p>
+        <div id="gaugeContainer" style="width:100%; display:flex; justify-content:center;"></div>
+      </div>
+      <div class="viz-card">
+        <h3 class="viz-title">📊 축별 신호등 분포</h3>
+        <p class="viz-sub">드러켄밀러(매크로·유동성)와 장우진(실전 3고·크레딧·증시)의 신호 비중을 비교합니다.</p>
+        <div id="distributionContainer" style="width:100%;"></div>
+      </div>
+    </section>
+
+    <!-- Two Masters Checkpoint Summary -->
+    <section class="summary-grid">
+      <div class="summary-card">
+        <h3>🏦 스탠리 드러켄밀러 핵심 체크포인트</h3>
+        <ul class="summary-list">
+          <li><strong>연준(Fed)과 유동성 방향:</strong> 2026년 12월 기준금리 <strong>4.25%</strong>(목표 4.00~4.25%)로 2차 인상 국면입니다. 연준 자산(WALCL)은 소폭 늘었으나 재무부 통장(TGA) 증가가 순유동성을 눌러 부담이 이어집니다.</li>
+          <li><strong>장기금리·실질금리 부담:</strong> 미국 10년물 국채금리(<strong>5.04%</strong>)와 실질금리(<strong>2.86%</strong>)가 높아 성장주·자산가격 할인율 부담이 큽니다.</li>
+          <li><strong>물가(Core PCE · CPI) 진정 여부:</strong> 근원 PCE <strong>3.4%</strong>, 근원 CPI <strong>2.9%</strong>로 연준 목표(2%)를 크게 웃돌아 물가 둔화 확인이 우선입니다.</li>
+          <li><strong>실전 원칙:</strong> “유동성이 좋아질 때 주도주에 집중하고, 금리·물가·크레딧이 나빠지면 빠르게 방어한다.”</li>
+        </ul>
+      </div>
+      <div class="summary-card">
+        <h3>📈 범송공자 장우진(금시공) 핵심 체크포인트</h3>
+        <ul class="summary-list">
+          <li><strong>3고(고금리·고환율·고유가) 점검:</strong> 유가(WTI <strong>$80.53</strong>), 달러 인덱스(<strong>106.42</strong>), 장기금리(<strong>5.04%</strong>)가 여전히 높아 ‘3저 호황’ 전환 전까지는 신중한 접근이 유리합니다.</li>
+          <li><strong>1분기 유동성 보릿고개 경계:</strong> 재무부 통장(<strong>TGA $900.4B</strong>) 확충과 연초 예산안·신용등급 이슈로 시중 돈이 마르는 구간을 주의 깊게 봅니다.</li>
+          <li><strong>신용위기(HY OAS) 모니터링:</strong> 하이일드 스프레드(<strong>3.55%</strong>)는 12월 중순 고점(3.91%) 대비 소폭 진정됐으나 부도 위험 지표가 다시 뛰는지 상시 확인해야 합니다.</li>
+          <li><strong>대응 기준:</strong> 코스피(<strong>5,218.50</strong>) 반등 시 무리한 레버리지는 줄이고, 저항(5,500~5,600)과 지지(4,600~4,800)를 나누어 분할 대응합니다.</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      <strong>출처 및 안내:</strong> 초기 수치는 2026년 12월 22일~29일 기준 확인된 공식/시장 데이터(미 재무부, 연준 FRED, BLS, 거래소 시세)입니다.
+      요청하신 <code>lK6s9hsmsy4</code> 영상은 현재 비공개/삭제 상태로 자막 확인이 불가하여, 공개된 <strong>범송공자 장우진(금시공 대표)</strong>의 최근 시황·인터뷰 영상(3고 리스크, TGA 유동성 흡수, 크레딧 리스크, 2027 1분기 보릿고개 시나리오 등)을 근거로 지표를 구성했습니다.
+      GitHub Pages 배포 시 GitHub Actions가 하루 2회(한국시간 08:30 · 16:30) <code>data.json</code>을 자동 갱신합니다. 본 대시보드는 개인 학습·확인용이며 투자 권유가 아닙니다.
+    </div>
+  </div>
+
+  <!-- Beginner Glossary Modal -->
+  <div class="modal-backdrop" id="modalGlossary" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">📘 초보자 용어 가이드 (영어 약어 쉽게 이해하기)</h3>
+        <button class="btn" type="button" id="btnCloseGlossary">닫기</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0; color:#475569;">주식·매크로 뉴스에 자주 나오는 영어 약어를 일상 비유로 정리했습니다.</p>
+        <div class="glossary-grid" id="glossaryGrid"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="button" id="btnConfirmGlossary">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "druck_jang_macro_readonly_v2_20261229";
+
+      var DEFAULT_ITEMS = [
+        // === 드러켄밀러 매크로·유동성 축 ===
+        {
+          id: "fed_rate",
+          group: "druck",
+          source: "공통",
+          nameKo: "연준 기준금리",
+          en: "Fed Funds Rate",
+          easyDesc: "미국 중앙은행이 정하는 금리의 기준 (시중 돈의 가격·수도꼭지 압력)",
+          value: 4.25,
+          prev: 4.00,
+          unit: "%",
+          decimals: 2,
+          asOf: "2026-12-09 FOMC (상단)",
+          dirHint: "낮을수록 완화(유리)",
+          evalType: "threshold_low",
+          goodMax: 3.00,
+          neutralMax: 3.99,
+          riskRule: "경계 기준 3.99% 초과 (현재 재인상 국면)",
+          riskShort: "미국 중앙은행이 금리를 다시 올리며 시중 돈줄을 조이고 있어요.",
+          why: "12월 2차 인상(4.00~4.25%)으로 긴축 재개. 드러켄밀러는 '연준과 싸우지 마라'를 최우선 원칙으로 강조합니다.",
+          url: "https://www.federalreserve.gov/releases/h15/",
+          urlLabel: "연준 H.15",
+          yahoo: null
+        },
+        {
+          id: "net_liq",
+          group: "druck",
+          source: "드러켄밀러",
+          nameKo: "연준 순유동성",
+          en: "Net Liquidity = WALCL - TGA - RRP",
+          easyDesc: "연준 총자산 − 재무부 통장 − 역레포 (실제 시장에 풀린 돈의 총량)",
+          value: 5.86,
+          prev: 5.90,
+          unit: "조$",
+          decimals: 2,
+          asOf: "2026-12-23 기준 자동계산",
+          dirHint: "높을수록·늘수록 완화(유리)",
+          evalType: "net_liq",
+          computed: true,
+          riskRule: "경계 기준 5.75조$ 미만",
+          riskShort: "실제 시장에 돌아다니는 달러 연료가 줄어들고 있어요.",
+          why: "자산시장의 연료 역할. 연준 자산이 늘어도 재무부 통장(TGA)이 커지면 순유동성은 줄어듭니다.",
+          url: "https://fred.stlouisfed.org/series/WALCL",
+          urlLabel: "FRED WALCL",
+          yahoo: null
+        },
+        {
+          id: "walcl",
+          group: "druck",
+          source: "드러켄밀러",
+          nameKo: "연준 총자산",
+          en: "Fed BS / WALCL",
+          easyDesc: "미국 중앙은행이 들고 있는 채권·자산 총액 (돈을 찍어내는 저수지 크기)",
+          value: 6758.1,
+          prev: 6749.7,
+          unit: "십억$",
+          decimals: 1,
+          asOf: "2026-12-23 주간",
+          dirHint: "늘수록 유동성 완화(유리)",
+          evalType: "trend_high",
+          riskRule: "직전 대비 -0.8% 이상 감소 시 경계",
+          riskShort: "연준이 보유 자산을 줄이며 유동성을 회수하는 흐름이에요.",
+          why: "최근 1주간 +84억 달러 증가했으나, 재무부 통장 증가분(+507억 달러)을 상쇄하기엔 부족합니다.",
+          url: "https://fred.stlouisfed.org/series/WALCL",
+          urlLabel: "FRED",
+          yahoo: null
+        },
+        {
+          id: "rrp",
+          group: "druck",
+          source: "드러켄밀러",
+          nameKo: "역레포 잔고",
+          en: "ON RRP / RRPONTSYD",
+          easyDesc: "금융기관이 연준 금고에 잠시 맡겨둔 여윳돈 (비상 유동성 쿠션)",
+          value: 0.85,
+          prev: 1.42,
+          unit: "십억$",
+          decimals: 2,
+          asOf: "2026-12-28 일간",
+          dirHint: "많이 남을수록 비상 쿠션 충분",
+          evalType: "rrp",
+          riskRule: "경계 기준 10십억$(100억$) 미만",
+          riskShort: "시장 충격을 받아줄 비상 여윳돈 쿠션이 거의 바닥났어요.",
+          why: "사실상 바닥권(10억 달러 미만)이어서 앞으로 재무부 국채 발행 시 충격을 흡수할 쿠션이 얇습니다.",
+          url: "https://fred.stlouisfed.org/series/RRPONTSYD",
+          urlLabel: "FRED",
+          yahoo: null
+        },
+        {
+          id: "m2",
+          group: "druck",
+          source: "드러켄밀러",
+          nameKo: "미국 광의통화",
+          en: "M2 / M2SL",
+          easyDesc: "시중 현금·예금·MMF를 합친 총 통화량 (경제 전체에 깔린 돈의 바다)",
+          value: 23623.4,
+          prev: 23532.1,
+          unit: "십억$",
+          decimals: 1,
+          asOf: "2026-11 월간",
+          dirHint: "완만히 늘수록 완화(유리)",
+          evalType: "trend_high",
+          riskRule: "직전 대비 -0.8% 이상 감소 시 경계",
+          riskShort: "시중 전체 통화량이 줄어 자산가격 지지력이 약해졌어요.",
+          why: "11월 사상 최고치를 경신하며 전월 대비 +0.39% 늘어나 중기 유동성 저수지는 견고합니다.",
+          url: "https://fred.stlouisfed.org/series/M2SL",
+          urlLabel: "FRED",
+          yahoo: null
+        },
+        {
+          id: "us10y",
+          group: "druck",
+          source: "공통",
+          nameKo: "미국 10년물 국채금리",
+          en: "US 10Y / ^TNX",
+          easyDesc: "장기 금리·대출·주식 할인율의 기준 (오르면 성장주 가격에 브레이크)",
+          value: 5.04,
+          prev: 5.03,
+          unit: "%",
+          decimals: 2,
+          asOf: "2026-12-24 미 재무부",
+          dirHint: "낮을수록 완화(유리)",
+          evalType: "threshold_low",
+          goodMax: 4.00,
+          neutralMax: 4.60,
+          riskRule: "경계 기준 4.60% 초과 (5% 돌파)",
+          riskShort: "장기 이자가 너무 높아 대출과 기술주 가격에 큰 부담이에요.",
+          why: "5% 선을 돌파하며 채권 시장 부담이 커졌습니다. 4.6% 아래로 내려오면 주식 숨통이 트입니다.",
+          url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView",
+          urlLabel: "미 재무부",
+          yahoo: "^TNX"
+        },
+        {
+          id: "us2y",
+          group: "druck",
+          source: "드러켄밀러",
+          nameKo: "미국 2년물 국채금리",
+          en: "US 2Y",
+          easyDesc: "연준 금리 정책 기대를 가장 빠르게 반영하는 단기 금리 (시장의 금리 예측표)",
+          value: 4.85,
+          prev: 4.86,
+          unit: "%",
+          decimals: 2,
+          asOf: "2026-12-24 미 재무부",
+          dirHint: "낮을수록 완화(유리)",
+          evalType: "threshold_low",
+          goodMax: 3.50,
+          neutralMax: 4.30,
+          riskRule: "경계 기준 4.30% 초과",
+          riskShort: "시장이 앞으로 금리가 더 오르거나 높게 유지될 걸로 보고 있어요.",
+          why: "연준의 2027년 추가 인상 우려를 반영해 4.8%대 높은 수준에 머물러 있습니다.",
+          url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView",
+          urlLabel: "미 재무부",
+          yahoo: null
+        },
+        {
+          id: "us30y",
+          group: "druck",
+          source: "드러켄밀러",
+          nameKo: "미국 30년물 국채금리",
+          en: "US 30Y / ^TYX",
+          easyDesc: "초장기 국채 금리 (미국 재정적자·장기 물가 불안을 비추는 거울)",
+          value: 5.43,
+          prev: 5.42,
+          unit: "%",
+          decimals: 2,
+          asOf: "2026-12-24 미 재무부",
+          dirHint: "낮을수록 완화(유리)",
+          evalType: "threshold_low",
+          goodMax: 4.20,
+          neutralMax: 4.90,
+          riskRule: "경계 기준 4.90% 초과",
+          riskShort: "장기 채권 시장이 미국의 빚과 물가 상승을 강하게 경계 중이에요.",
+          why: "장기 채권 자경단 압박을 상징하는 수치. 5.4%대는 재정적자 우려가 짙다는 신호입니다.",
+          url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView",
+          urlLabel: "미 재무부",
+          yahoo: "^TYX"
+        },
+        {
+          id: "spread_10_2",
+          group: "druck",
+          source: "드러켄밀러",
+          nameKo: "장단기 금리차",
+          en: "10Y-2Y Spread / T10Y2Y",
+          easyDesc: "장기 금리 − 단기 금리 (경기 침체 경보등 · 역전 해소 후 급등 여부 주목)",
+          value: 0.19,
+          prev: 0.17,
+          unit: "%p",
+          decimals: 2,
+          asOf: "2026-12-24 자동계산",
+          dirHint: "적정 플러스(+0.25~+1.25) 유리",
+          evalType: "spread",
+          computed: true,
+          riskRule: "경계 기준 0%p 미만(장단기 역전)",
+          riskShort: "단기 금리가 장기 금리보다 높아 경기 침체 경보가 켜졌어요.",
+          why: "마이너스(역전)는 벗어났지만 폭이 좁고 단기·장기 금리가 모두 높은 고금리 정상화 구간입니다.",
+          url: "https://fred.stlouisfed.org/series/T10Y2Y",
+          urlLabel: "FRED",
+          yahoo: null
+        },
+        {
+          id: "real_yield",
+          group: "druck",
+          source: "드러켄밀러",
+          nameKo: "10년물 실질금리",
+          en: "10Y Real Yield / DFII10",
+          easyDesc: "명목 금리에서 기대 물가를 뺀 '진짜 이자' (주식·금의 가장 강한 경쟁자)",
+          value: 2.86,
+          prev: 2.87,
+          unit: "%",
+          decimals: 2,
+          asOf: "2026-12-22 FRED TIPS",
+          dirHint: "낮을수록 완화(유리)",
+          evalType: "threshold_low",
+          goodMax: 1.50,
+          neutralMax: 2.20,
+          riskRule: "경계 기준 2.20% 초과",
+          riskShort: "물가를 빼고도 안전한 국채 이자가 높아 주식·금 매력이 눌려요.",
+          why: "무위험으로 연 2.86%의 실질 수익을 주는 환경은 주식·금 등 위험자산에 큰 부담입니다.",
+          url: "https://fred.stlouisfed.org/series/DFII10",
+          urlLabel: "FRED TIPS",
+          yahoo: null
+        },
+        {
+          id: "core_pce",
+          group: "druck",
+          source: "공통",
+          nameKo: "근원 개인소비지출 물가",
+          en: "Core PCE YoY",
+          easyDesc: "연준이 가장 중시하는 물가 지표 (식료품·에너지 뺀 소비 물가, 목표 2%)",
+          value: 3.4,
+          prev: 3.3,
+          unit: "%",
+          decimals: 1,
+          asOf: "2026-11 월간",
+          dirHint: "낮을수록(2% 근접) 유리",
+          evalType: "threshold_low",
+          goodMax: 2.3,
+          neutralMax: 2.8,
+          riskRule: "경계 기준 2.8% 초과 (목표치 2%)",
+          riskShort: "연준이 가장 보는 물가가 목표(2%)보다 훨씬 높아 금리를 내리기 어려워요.",
+          why: "헤드라인 PCE는 3.8%, 근원 PCE는 3.4%로 목표치(2%)보다 높아 금리 인상의 핵심 근거입니다.",
+          url: "https://tradingeconomics.com/united-states/core-pce-price-index-annual-change",
+          urlLabel: "TradingEco",
+          yahoo: null
+        },
+        {
+          id: "core_cpi",
+          group: "druck",
+          source: "공통",
+          nameKo: "근원 소비자물가지수",
+          en: "Core CPI YoY",
+          easyDesc: "변동 큰 음식·기름값을 뺀 장바구니 체감 물가 상승률 (헤드라인 3.7%)",
+          value: 2.9,
+          prev: 2.6,
+          unit: "%",
+          decimals: 1,
+          asOf: "2026-11 월간 (BLS)",
+          dirHint: "낮을수록(2% 근접) 유리",
+          evalType: "threshold_low",
+          goodMax: 2.3,
+          neutralMax: 2.8,
+          riskRule: "경계 기준 2.8% 초과",
+          riskShort: "장바구니 근원 물가가 다시 오르며 인플레이션 불씨가 남았어요.",
+          why: "5개월 만에 최고치(2.9%)로 올라 물가가 다시 끈적해졌음을 보여줍니다.",
+          url: "https://tradingeconomics.com/united-states/core-inflation-rate",
+          urlLabel: "TradingEco",
+          yahoo: null
+        },
+
+        // === 장우진 실전 체크 축 ===
+        {
+          id: "tga",
+          group: "jang",
+          source: "장우진",
+          nameKo: "재무부 일반계정 잔고",
+          en: "TGA / WTREGEN",
+          easyDesc: "미국 정부의 당좌예금 통장 (잔고가 불어나면 시중 돈이 빨려 들어가 유동성 가뭄)",
+          value: 900.4,
+          prev: 849.7,
+          unit: "십억$",
+          decimals: 1,
+          asOf: "2026-12-23 주간평균",
+          dirHint: "낮을수록·방출될수록 유리",
+          evalType: "threshold_low",
+          goodMax: 650,
+          neutralMax: 850,
+          riskRule: "경계 기준 850십억$(8,500억$) 초과",
+          riskShort: "미국 정부가 통장에 돈을 쌓아두면서 시중 자금을 흡수 중이에요.",
+          why: "장우진 대표가 지목한 '1분기 유동성 보릿고개' 핵심 변수. 9,000억 달러 돌파로 시중 자금 흡수 중입니다.",
+          url: "https://fred.stlouisfed.org/series/WTREGEN",
+          urlLabel: "FRED TGA",
+          yahoo: null
+        },
+        {
+          id: "dxy",
+          group: "jang",
+          source: "공통",
+          nameKo: "달러 인덱스",
+          en: "DXY / DX-Y.NYB",
+          easyDesc: "주요 6개 통화 대비 달러의 힘 (오르면 글로벌 돈이 미국으로 쏠려 증시 역풍)",
+          value: 106.42,
+          prev: 106.29,
+          unit: "pt",
+          decimals: 2,
+          asOf: "2026-12-28 마감",
+          dirHint: "낮을수록(약달러) 유리",
+          evalType: "threshold_low",
+          goodMax: 100.0,
+          neutralMax: 104.5,
+          riskRule: "경계 기준 104.5pt 초과",
+          riskShort: "달러가 너무 강해서 한국 등 신흥국 증시에서 돈이 빠져나가기 쉬워요.",
+          why: "‘3고’ 중 고환율·강달러 압력. 106대 유지 시 신흥국·한국 증시 외국인 수급에 부담입니다.",
+          url: "https://www.investing.com/indices/usdollar",
+          urlLabel: "Investing",
+          yahoo: "DX-Y.NYB"
+        },
+        {
+          id: "usdkrw",
+          group: "jang",
+          source: "장우진",
+          nameKo: "원·달러 환율",
+          en: "USD/KRW / KRW=X",
+          easyDesc: "1달러를 사는 데 드는 원화 가격 (내리면 외국인 매수·수입물가에 우호적)",
+          value: 1334.99,
+          prev: 1338.14,
+          unit: "원",
+          decimals: 2,
+          asOf: "2026-12-29 12:05 KST",
+          dirHint: "낮을수록(원화 강세) 유리",
+          evalType: "threshold_low",
+          goodMax: 1280,
+          neutralMax: 1370,
+          riskRule: "경계 기준 1,370원 초과",
+          riskShort: "원화 가치가 크게 떨어져 외국인 매도와 수입물가 부담이 커졌어요.",
+          why: "1,330원대 중반으로 안정적이나 강달러(DXY 106대) 환경에서 상방 변동성을 함께 점검해야 합니다.",
+          url: "https://finance.yahoo.com/quote/KRW%3DX/",
+          urlLabel: "Yahoo",
+          yahoo: "KRW=X"
+        },
+        {
+          id: "hy_oas",
+          group: "jang",
+          source: "공통",
+          nameKo: "하이일드 신용 스프레드",
+          en: "HY OAS / Credit Spread",
+          easyDesc: "신용 낮은 회사의 부도 위험 프리미엄 (오르면 기업 연쇄 부도·신용위기 경보)",
+          value: 3.55,
+          prev: 3.58,
+          unit: "%",
+          decimals: 2,
+          asOf: "2026-12-23 FRED",
+          dirHint: "낮을수록(3%대 이하) 안전",
+          evalType: "threshold_low",
+          goodMax: 3.20,
+          neutralMax: 4.00,
+          riskRule: "경계 기준 4.00% 초과",
+          riskShort: "신용 낮은 회사들의 부도 위험이 커지며 신용위기 경보가 켜졌어요.",
+          why: "장우진 대표가 가장 경계하는 신용위기 바로미터. 12월 중순(3.91%) 고점 후 소폭 진정 중입니다.",
+          url: "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+          urlLabel: "FRED",
+          yahoo: null
+        },
+        {
+          id: "wti",
+          group: "jang",
+          source: "장우진",
+          nameKo: "서부텍사스산 원유",
+          en: "WTI / CL=F",
+          easyDesc: "국제 유가·물가 압력 온도계 (내려갈수록 '3저 호황'과 금리 인하 기대 촉진)",
+          value: 80.53,
+          prev: 80.93,
+          unit: "$/bbl",
+          decimals: 2,
+          asOf: "2026-12-28 야간",
+          dirHint: "낮을수록(물가 부담↓) 유리",
+          evalType: "threshold_low",
+          goodMax: 65,
+          neutralMax: 85,
+          riskRule: "경계 기준 $85/bbl 초과",
+          riskShort: "기름값이 너무 비싸 물가와 금리를 다시 자극하고 있어요.",
+          why: "‘3고’ 중 고유가 축. 지정학 리스크와 공급 여유가 $80선에서 맞서고 있습니다.",
+          url: "https://tradingeconomics.com/commodity/crude-oil",
+          urlLabel: "TradingEco",
+          yahoo: "CL=F"
+        },
+        {
+          id: "vix",
+          group: "jang",
+          source: "공통",
+          nameKo: "공포 지수",
+          en: "VIX / ^VIX",
+          easyDesc: "향후 30일 시장 흔들림·불안 정도 (15 미만 평온 · 20↑ 경계 · 30↑ 공포)",
+          value: 15.43,
+          prev: 14.82,
+          unit: "pt",
+          decimals: 2,
+          asOf: "2026-12-28 마감",
+          dirHint: "낮을수록(시장 평온) 유리",
+          evalType: "threshold_low",
+          goodMax: 16.5,
+          neutralMax: 23.0,
+          riskRule: "경계 기준 23pt 초과",
+          riskShort: "시장 참여자들의 불안과 변동성이 크게 치솟았어요.",
+          why: "11월 고점(35.89)에서 크게 낮아져 단기 투자심리는 비교적 안정되어 있습니다.",
+          url: "https://fred.stlouisfed.org/series/VIXCLS",
+          urlLabel: "FRED VIX",
+          yahoo: "^VIX"
+        },
+        {
+          id: "copper",
+          group: "jang",
+          source: "드러켄밀러",
+          nameKo: "구리 선물 가격",
+          en: "Copper / HG=F",
+          easyDesc: "경기 민감 금속('닥터 코퍼') — 공장·전력망·AI 데이터센터 수요 체온계",
+          value: 5.483,
+          prev: 5.514,
+          unit: "$/lb",
+          decimals: 3,
+          asOf: "2026-12-28 COMEX",
+          dirHint: "높을수록(경기 기대↑) 유리",
+          evalType: "trend_high",
+          riskRule: "직전 대비 -0.8% 이상 하락 시 경계",
+          riskShort: "실물 경기에 민감한 구리 가격이 꺾이며 수요 둔화 신호가 나왔어요.",
+          why: "구리/금 비율 계산의 분자. 최근 3개월 약세(-19.7%) 이후 바닥 다지기 중입니다.",
+          url: "https://www.investing.com/commodities/copper",
+          urlLabel: "Investing",
+          yahoo: "HG=F"
+        },
+        {
+          id: "gold",
+          group: "jang",
+          source: "드러켄밀러",
+          nameKo: "금 선물 가격",
+          en: "Gold / GC=F",
+          easyDesc: "대표 안전자산·통화가치 하락 방어 수단 (불안이 클수록 선호)",
+          value: 3618.4,
+          prev: 3646.7,
+          unit: "$/oz",
+          decimals: 1,
+          asOf: "2026-12-28 COMEX",
+          dirHint: "구리 대비 상대 추세 확인",
+          evalType: "trend_neutral",
+          riskRule: "중립 기준 지표 (구리/금 비율로 해석)",
+          riskShort: "안전자산 선호가 강해지는지 구리/금 비율과 함께 살펴봅니다.",
+          why: "구리/금 비율 계산의 분모. 실질금리 부담으로 최근 단기 조정을 받고 있습니다.",
+          url: "https://finance.yahoo.com/quote/GC%3DF/",
+          urlLabel: "Yahoo",
+          yahoo: "GC=F"
+        },
+        {
+          id: "cu_au",
+          group: "jang",
+          source: "드러켄밀러",
+          nameKo: "구리/금 비율",
+          en: "Copper/Gold ×1000",
+          easyDesc: "경기 기대감(구리) ÷ 안전자산 선호(금) (오르면 위험선호, 내리면 방어선호)",
+          value: 1.515,
+          prev: 1.512,
+          unit: "배",
+          decimals: 3,
+          asOf: "2026-12-28 자동계산",
+          dirHint: "높을수록(경기 회복 기대) 유리",
+          evalType: "trend_high",
+          computed: true,
+          riskRule: "직전 대비 -0.8% 이상 하락 시 경계",
+          riskShort: "경기 기대감보다 안전자산 선호가 더 강해졌어요.",
+          why: "구리와 금이 동반 조정 중이어서 뚜렷한 방향성보다는 중립 탐색 구간입니다.",
+          url: "https://www.investing.com/commodities/copper",
+          urlLabel: "Investing",
+          yahoo: null
+        },
+        {
+          id: "sp500",
+          group: "jang",
+          source: "공통",
+          nameKo: "S&P 500 지수",
+          en: "S&P 500 / ^GSPC",
+          easyDesc: "미국 대표 500대 기업 주가지수 (글로벌 주식시장의 체력을 보여주는 간판)",
+          value: 7418.97,
+          prev: 7430.93,
+          unit: "pt",
+          decimals: 2,
+          asOf: "2026-12-28 마감",
+          dirHint: "추세 유지·상승 시 유리",
+          evalType: "equity_trend",
+          riskRule: "직전 대비 -2.5% 이상 급락 시 경계",
+          riskShort: "미국 대표 지수가 크게 흔들리며 위험 회피 심리가 번졌어요.",
+          why: "연말 차익실현(-0.16%)에도 강한 고점권 추세를 유지 중입니다.",
+          url: "https://finance.yahoo.com/quote/%5EGSPC/",
+          urlLabel: "Yahoo",
+          yahoo: "^GSPC"
+        },
+        {
+          id: "nasdaq",
+          group: "jang",
+          source: "장우진",
+          nameKo: "나스닥 종합 지수",
+          en: "Nasdaq / ^IXIC",
+          easyDesc: "기술주·AI·성장주 중심 주가지수 (금리 변화에 가장 민감한 성장 엔진)",
+          value: 25090.63,
+          prev: 25187.15,
+          unit: "pt",
+          decimals: 2,
+          asOf: "2026-12-28 마감",
+          dirHint: "추세 유지·상승 시 유리",
+          evalType: "equity_trend",
+          riskRule: "직전 대비 -2.5% 이상 급락 시 경계",
+          riskShort: "기술·성장주 지수가 크게 밀리며 금리 부담이 커졌어요.",
+          why: "25,000선에 안착. 반도체 수출규제 노이즈에도 AI 리더십은 유효합니다.",
+          url: "https://finance.yahoo.com/quote/%5EIXIC/",
+          urlLabel: "Yahoo",
+          yahoo: "^IXIC"
+        },
+        {
+          id: "kospi",
+          group: "jang",
+          source: "장우진",
+          nameKo: "코스피 지수",
+          en: "KOSPI / ^KS11",
+          easyDesc: "한국 대표 주가지수 (장우진 제시 단기 저항 5,500~5,600 / 지지 4,600~4,800)",
+          value: 5218.50,
+          prev: 5139.09,
+          unit: "pt",
+          decimals: 2,
+          asOf: "2026-12-29 11:41 KST",
+          dirHint: "지지선 방어·돌파 시 유리",
+          evalType: "kospi",
+          riskRule: "경계 기준 4,800pt 미만(지지선 이탈)",
+          riskShort: "코스피가 주요 지지선(4,800) 아래로 내려가 방어가 필요해요.",
+          why: "반등 중이나 1분기 유동성 보릿고개를 앞두고 저항대 분할 대응이 권장됩니다.",
+          url: "https://finance.yahoo.com/quote/%5EKS11/",
+          urlLabel: "Yahoo",
+          yahoo: "^KS11"
+        }
+      ];
+
+      var GLOSSARY = [
+        { term: "US 10Y / 2Y / 30Y (미국 국채금리)", desc: "미국 정부에 돈을 빌려줄 때 받는 이자율입니다. 10년물은 주택대출·주식 할인율의 기준, 2년물은 연준 금리 예상치, 30년물은 장기 재정·물가 걱정을 반영합니다." },
+        { term: "10Y-2Y Spread (장단기 금리차)", desc: "10년물 금리에서 2년물 금리를 뺀 값입니다. 보통은 길게 빌려주는 이자가 더 높지만(양수), 경기가 나빠질 것 같으면 역전(음수)되는 경기 침체 경보등 역할을 합니다." },
+        { term: "Real Yield (실질금리 / TIPS)", desc: "국채 이자에서 예상 물가상승률을 뺀 '진짜 수익률'입니다. 실질금리가 높으면 굳이 위험한 주식이나 금을 살 유인이 줄어 자산가격이 눌립니다." },
+        { term: "WALCL (연준 총자산)", desc: "미국 중앙은행(연준)이 사들인 채권·자산의 총 규모입니다. 커지면 돈을 푸는 것(완화), 줄면 돈을 거두는 것(긴축)입니다." },
+        { term: "TGA (재무부 일반계정)", desc: "미국 정부의 당좌예금 통장입니다. 정부가 국채를 발행하거나 세금을 걷어 이 통장에 쌓아두면, 시중 은행에서 돈이 빠져나가 유동성이 마릅니다." },
+        { term: "ON RRP (역레포 잔고)", desc: "금융기관이 연준에 하룻밤 맡겨두는 초단기 여윳돈 통장입니다. 시장 충격 시 풀 수 있는 비상금 쿠션 역할을 합니다." },
+        { term: "M2 (광의통화)", desc: "시중에 도는 현금, 입출금 예금, 정기예금, MMF 등을 합친 전체 돈의 양입니다." },
+        { term: "PCE / CPI (물가지수)", desc: "CPI는 장바구니 체감 물가, PCE는 연준이 금리를 결정할 때 가장 중요하게 보는 공식 물가 성적표입니다. 'Core(근원)'는 출렁임이 큰 음식·에너지를 뺀 수치입니다." },
+        { term: "DXY (달러 인덱스)", desc: "주요 6개국 통화 대비 미국 달러의 평균 힘입니다. 달러가 강해지면(숫자↑) 신흥국·한국 증시에 부담이 됩니다." },
+        { term: "HY OAS (하이일드 신용 스프레드)", desc: "신용등급이 낮은 회사채가 안전한 국채보다 얼마나 더 많은 이자를 줘야 하는지 나타낸 '부도 위험 프리미엄'입니다. 갑자기 치솟으면 신용위기 신호입니다." },
+        { term: "WTI (서부텍사스산 원유)", desc: "국제 유가의 대표 기준입니다. 유가가 오르면 물가가 함께 올라 연준이 금리를 내리기 어려워집니다." },
+        { term: "VIX (공포 지수)", desc: "S&P 500 옵션 가격으로 계산한 '앞으로 30일간 시장이 얼마나 흔들릴까' 수치입니다. 15 미만 평온, 20~25 경계, 30 이상 공포 구간입니다." },
+        { term: "Copper/Gold (구리/금 비율)", desc: "산업용 금속인 구리(경기 기대)를 안전자산인 금(불안 선호)으로 나눈 값입니다. 오르면 경기 회복 기대, 내리면 안전자산 쏠림 신호입니다." },
+        { term: "PER / EPS (주가수익비율 / 주당순이익)", desc: "EPS는 기업이 주식 1주당 벌어들인 이익, PER은 그 이익의 몇 배로 주가가 거래되는지 뜻합니다. 드러켄밀러는 당장의 EPS보다 유동성 변화를 더 중요하게 봅니다." },
+        { term: "bp / %p (베이시스 포인트)", desc: "금리 변동을 셀 때 쓰는 단위입니다. 1%p = 100bp, 0.25%p = 25bp입니다." }
+      ];
+
+      var state = {
+        items: [],
+        lastUpdated: "2026-12-29 검증 기준",
+        filter: "all"
+      };
+
+      function cloneDefaults() {
+        return JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state.items = cloneDefaults();
+            recalcDerived();
+            return;
+          }
+          var parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items)) {
+            state.items = DEFAULT_ITEMS.map(function (d) {
+              var found = parsed.items.find(function (p) { return p.id === d.id; });
+              if (found && typeof found.value === "number" && isFinite(found.value)) {
+                return Object.assign({}, d, {
+                  value: found.value,
+                  prev: typeof found.prev === "number" && isFinite(found.prev) ? found.prev : d.prev,
+                  asOf: found.asOf || d.asOf
+                });
+              }
+              return Object.assign({}, d);
+            });
+            state.lastUpdated = parsed.lastUpdated || state.lastUpdated;
+          } else {
+            state.items = cloneDefaults();
+          }
+        } catch (err) {
+          state.items = cloneDefaults();
+        }
+        recalcDerived();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            items: state.items.map(function (i) {
+              return { id: i.id, value: i.value, prev: i.prev, asOf: i.asOf };
+            }),
+            lastUpdated: state.lastUpdated
+          }));
+        } catch (err) {
+          // Safe recovery if storage is unavailable
+        }
+      }
+
+      function getItem(id) {
+        return state.items.find(function (i) { return i.id === id; });
+      }
+
+      function recalcDerived() {
+        var walcl = getItem("walcl");
+        var tga = getItem("tga");
+        var rrp = getItem("rrp");
+        var netLiq = getItem("net_liq");
+        if (walcl && tga && rrp && netLiq) {
+          netLiq.value = Number(((walcl.value - tga.value - rrp.value) / 1000).toFixed(2));
+          netLiq.prev = Number(((walcl.prev - tga.prev - rrp.prev) / 1000).toFixed(2));
+        }
+
+        var us10 = getItem("us10y");
+        var us2 = getItem("us2y");
+        var spread = getItem("spread_10_2");
+        if (us10 && us2 && spread) {
+          spread.value = Number((us10.value - us2.value).toFixed(2));
+          spread.prev = Number((us10.prev - us2.prev).toFixed(2));
+        }
+
+        var copper = getItem("copper");
+        var gold = getItem("gold");
+        var cuAu = getItem("cu_au");
+        if (copper && gold && cuAu && gold.value > 0 && gold.prev > 0) {
+          cuAu.value = Number(((copper.value / gold.value) * 1000).toFixed(3));
+          cuAu.prev = Number(((copper.prev / gold.prev) * 1000).toFixed(3));
+        }
+      }
+
+      function evalSignal(item) {
+        var v = Number(item.value);
+        var p = Number(item.prev);
+        if (!isFinite(v)) return { level: "yellow", label: "확인 필요" };
+
+        switch (item.evalType) {
+          case "threshold_low":
+            if (v <= item.goodMax) return { level: "green", label: "유리/완화" };
+            if (v <= item.neutralMax) return { level: "yellow", label: "중립/관찰" };
+            return { level: "red", label: "경계/긴축" };
+
+          case "net_liq":
+            if (v >= 6.1) return { level: "green", label: "유리/완화" };
+            if (v >= 5.75) return { level: "yellow", label: "중립/관찰" };
+            return { level: "red", label: "경계/긴축" };
+
+          case "rrp":
+            if (v >= 150) return { level: "green", label: "유리/완화" };
+            if (v >= 10) return { level: "yellow", label: "중립/관찰" };
+            return { level: "red", label: "경계/긴축" };
+
+          case "spread":
+            if (v >= 0.25 && v <= 1.25) return { level: "green", label: "유리/완화" };
+            if (v >= 0) return { level: "yellow", label: "중립/관찰" };
+            return { level: "red", label: "경계/긴축" };
+
+          case "trend_high":
+            if (v > p * 1.002) return { level: "green", label: "유리/완화" };
+            if (v < p * 0.992) return { level: "red", label: "경계/긴축" };
+            return { level: "yellow", label: "중립/관찰" };
+
+          case "trend_neutral":
+            return { level: "yellow", label: "중립/관찰" };
+
+          case "equity_trend":
+            if (v >= p * 0.995) return { level: "green", label: "유리/완화" };
+            if (v >= p * 0.975) return { level: "yellow", label: "중립/관찰" };
+            return { level: "red", label: "경계/긴축" };
+
+          case "kospi":
+            if (v >= 5500) return { level: "green", label: "유리/돌파" };
+            if (v >= 4800) return { level: "yellow", label: "중립/관찰" };
+            return { level: "red", label: "경계/지지시험" };
+
+          default:
+            return { level: "yellow", label: "중립/관찰" };
+        }
+      }
+
+      function fmtNum(val, decimals) {
+        if (!isFinite(val)) return "-";
+        return Number(val).toLocaleString("ko-KR", {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function formatDelta(item) {
+        var diff = item.value - item.prev;
+        if (!isFinite(diff) || Math.abs(diff) < Math.pow(10, -(item.decimals + 1))) {
+          return { text: "변동 없음", cls: "delta-flat" };
+        }
+        var arrow = diff > 0 ? "▲ " : "▼ ";
+        var sign = diff > 0 ? "+" : "";
+        var cls = diff > 0 ? "delta-up" : "delta-down";
+        var suffix = (item.unit === "%" || item.unit === "%p") ? "%p" : "";
+        return { text: arrow + sign + fmtNum(diff, item.decimals) + suffix, cls: cls };
+      }
+
+      function countSignals(list) {
+        var c = { green: 0, yellow: 0, red: 0 };
+        list.forEach(function (i) { c[evalSignal(i).level] += 1; });
+        return c;
+      }
+
+      function computeRegimeScore(list) {
+        if (!list.length) return 50;
+        var sum = 0;
+        list.forEach(function (i) {
+          var s = evalSignal(i).level;
+          if (s === "green") sum += 100;
+          else if (s === "yellow") sum += 50;
+        });
+        return Math.round(sum / list.length);
+      }
+
+      function getRegimeMeta(score) {
+        if (score >= 65) return { cls: "regime-green", text: "🟢 완화 · 우호 국면", color: "#059669" };
+        if (score >= 42) return { cls: "regime-yellow", text: "🟡 중립 · 선별 관찰", color: "#d97706" };
+        return { cls: "regime-red", text: "🔴 경계 · 긴축 우세", color: "#dc2626" };
+      }
+
+      function matchesFilter(item) {
+        var f = state.filter;
+        if (f === "all") return true;
+        if (f === "드러켄밀러" || f === "장우진" || f === "공통") {
+          return item.source === f;
+        }
+        return evalSignal(item).level === f;
+      }
+
+      function sourceBadgeClass(src) {
+        if (src === "드러켄밀러") return "source-badge badge-druck";
+        if (src === "장우진") return "source-badge badge-jang";
+        return "source-badge badge-both";
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function renderRiskBanner() {
+        var redItems = state.items.filter(function (i) {
+          return evalSignal(i).level === "red";
+        });
+        var banner = document.getElementById("riskBanner");
+        var title = document.getElementById("riskTitle");
+        var badge = document.getElementById("riskCountBadge");
+        var grid = document.getElementById("riskGrid");
+
+        if (redItems.length === 0) {
+          banner.classList.add("safe");
+          title.textContent = "✅ 현재 뚜렷한 위험·경계 신호는 없어요";
+          badge.textContent = "위험 0건";
+          grid.innerHTML = "";
+          grid.style.display = "none";
+          return;
+        }
+
+        banner.classList.remove("safe");
+        title.textContent = "⚠️ 위험·경계 신호가 포착되었습니다 (먼저 확인해 보세요)";
+        badge.textContent = "위험 " + redItems.length + "건";
+        grid.style.display = "grid";
+        grid.innerHTML = redItems.map(function (i) {
+          return '' +
+            '<div class="risk-item">' +
+              '<div class="risk-item-top">' +
+                '<span class="risk-item-name">🔴 ' + escapeHtml(i.nameKo) + ' <span style="font-size:12px; color:#64748b; font-weight:600;">(' + escapeHtml(i.en) + ')</span></span>' +
+                '<span class="risk-item-val">' + fmtNum(i.value, i.decimals) + ' ' + escapeHtml(i.unit) + '</span>' +
+              '</div>' +
+              '<div class="risk-item-desc">' + escapeHtml(i.riskShort) + '</div>' +
+              '<div class="risk-item-rule">' + escapeHtml(i.riskRule) + '</div>' +
+            '</div>';
+        }).join("");
+      }
+
+      function renderRow(item) {
+        var sig = evalSignal(item);
+        var d = formatDelta(item);
+        var pillCls = sig.level === "green" ? "regime-green" : sig.level === "red" ? "regime-red" : "regime-yellow";
+        var dot = sig.level === "green" ? "🟢" : sig.level === "red" ? "🔴" : "🟡";
+        var rowCls = sig.level === "red" ? ' class="row-red"' : "";
+
+        return '' +
+          '<tr' + rowCls + '>' +
+            '<td>' +
+              '<div class="ind-name">' + escapeHtml(item.nameKo) + ' <span class="ind-en">' + escapeHtml(item.en) + '</span></div>' +
+              '<div class="ind-easy">' + escapeHtml(item.easyDesc) + '</div>' +
+            '</td>' +
+            '<td><span class="' + sourceBadgeClass(item.source) + '">' + escapeHtml(item.source) + '</span></td>' +
+            '<td>' +
+              '<div class="val-readout">' + fmtNum(item.value, item.decimals) + '<span class="val-unit">' + escapeHtml(item.unit) + '</span></div>' +
+              '<div class="val-date">' + escapeHtml(item.asOf) + '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div class="delta-text ' + d.cls + '">' + escapeHtml(d.text) + '</div>' +
+              '<div class="val-date">이전: ' + fmtNum(item.prev, item.decimals) + ' ' + escapeHtml(item.unit) + '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div class="signal-box">' +
+                '<span class="regime-pill ' + pillCls + '">' + dot + ' ' + escapeHtml(sig.label) + '</span>' +
+                '<span class="dir-hint">' + escapeHtml(item.dirHint) + '</span>' +
+              '</div>' +
+            '</td>' +
+            '<td><div class="why-text">' + escapeHtml(item.why) + '</div></td>' +
+            '<td><a class="source-link" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.urlLabel) + ' ↗</a></td>' +
+          '</tr>';
+      }
+
+      function renderGauge(score, meta) {
+        var angle = Math.PI - (score / 100) * Math.PI;
+        var cx = 160, cy = 155, r = 115;
+        var nx = cx + (r - 18) * Math.cos(angle);
+        var ny = cy - (r - 18) * Math.sin(angle);
+
+        document.getElementById("gaugeContainer").innerHTML =
+          '<svg viewBox="0 0 320 200" width="100%" style="max-width:360px; height:auto;" role="img" aria-label="시장 온도계 게이지 ' + score + '점">' +
+            '<defs>' +
+              '<linearGradient id="gBar" x1="0%" y1="0%" x2="100%" y2="0%">' +
+                '<stop offset="0%" stop-color="#dc2626" />' +
+                '<stop offset="50%" stop-color="#d97706" />' +
+                '<stop offset="100%" stop-color="#059669" />' +
+              '</linearGradient>' +
+            '</defs>' +
+            '<path d="M 45 155 A 115 115 0 0 1 275 155" fill="none" stroke="#e2e8f0" stroke-width="24" stroke-linecap="round" />' +
+            '<path d="M 45 155 A 115 115 0 0 1 275 155" fill="none" stroke="url(#gBar)" stroke-width="24" stroke-linecap="round" opacity="0.92" />' +
+            '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="8" fill="#0f172a" />' +
+            '<text x="45" y="182" text-anchor="middle" font-size="12" fill="#dc2626" font-weight="700">경계 (0)</text>' +
+            '<text x="160" y="25" text-anchor="middle" font-size="12" fill="#d97706" font-weight="700">중립 (50)</text>' +
+            '<text x="275" y="182" text-anchor="middle" font-size="12" fill="#059669" font-weight="700">완화 (100)</text>' +
+            '<text x="160" y="126" text-anchor="middle" font-size="34" fill="' + meta.color + '" font-weight="800">' + score + '점</text>' +
+          '</svg>';
+      }
+
+      function renderDistribution(allCounts, druckCounts, jangCounts) {
+        function barRow(label, counts) {
+          var total = counts.green + counts.yellow + counts.red || 1;
+          var gw = (counts.green / total) * 100;
+          var yw = (counts.yellow / total) * 100;
+          var rw = (counts.red / total) * 100;
+          return '' +
+            '<div style="margin-bottom:16px;">' +
+              '<div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; margin-bottom:6px;">' +
+                '<span>' + label + ' (' + total + '개)</span>' +
+                '<span style="color:#475569; font-weight:600;">🟢 ' + counts.green + ' · 🟡 ' + counts.yellow + ' · 🔴 ' + counts.red + '</span>' +
+              '</div>' +
+              '<svg viewBox="0 0 400 26" width="100%" height="26" role="img" aria-label="' + label + ' 분포">' +
+                '<rect x="0" y="0" width="' + (gw * 4).toFixed(1) + '" height="26" fill="#059669" rx="4" />' +
+                '<rect x="' + (gw * 4).toFixed(1) + '" y="0" width="' + (yw * 4).toFixed(1) + '" height="26" fill="#d97706" />' +
+                '<rect x="' + ((gw + yw) * 4).toFixed(1) + '" y="0" width="' + (rw * 4).toFixed(1) + '" height="26" fill="#dc2626" rx="4" />' +
+              '</svg>' +
+            '</div>';
+        }
+
+        document.getElementById("distributionContainer").innerHTML =
+          barRow("전체 핵심 지표", allCounts) +
+          barRow("드러켄밀러 매크로·유동성 축", druckCounts) +
+          barRow("장우진 실전 3고·크레딧·증시 축", jangCounts);
+      }
+
+      function renderKpis() {
+        var netLiq = getItem("net_liq");
+        var us10y = getItem("us10y");
+        var spread = getItem("spread_10_2");
+        var hy = getItem("hy_oas");
+
+        var cards = [
+          {
+            title: "연준 순유동성 (Net Liquidity)",
+            value: fmtNum(netLiq.value, 2) + "조$",
+            sub: "시장에 풀린 돈 · 높을수록 완화",
+            sig: evalSignal(netLiq)
+          },
+          {
+            title: "미국 10년물 국채금리 (US 10Y)",
+            value: fmtNum(us10y.value, 2) + "%",
+            sub: "장기금리 기준 · 낮을수록 유리",
+            sig: evalSignal(us10y)
+          },
+          {
+            title: "장단기 금리차 (10Y-2Y Spread)",
+            value: (spread.value >= 0 ? "+" : "") + fmtNum(spread.value, 2) + "%p",
+            sub: "경기침체 경보등 · 적정 양수 유리",
+            sig: evalSignal(spread)
+          },
+          {
+            title: "하이일드 스프레드 (HY OAS)",
+            value: fmtNum(hy.value, 2) + "%",
+            sub: "부도위험 프리미엄 · 낮을수록 안전",
+            sig: evalSignal(hy)
+          }
+        ];
+
+        document.getElementById("kpiGrid").innerHTML = cards.map(function (c) {
+          var color = c.sig.level === "green" ? "#059669" : c.sig.level === "red" ? "#dc2626" : "#d97706";
+          var dot = c.sig.level === "green" ? "🟢" : c.sig.level === "red" ? "🔴" : "🟡";
+          return '' +
+            '<div class="kpi-card">' +
+              '<div class="kpi-title">' + escapeHtml(c.title) + '</div>' +
+              '<div class="kpi-value" style="color:' + color + ';">' + escapeHtml(c.value) + '</div>' +
+              '<div class="kpi-sub">' + dot + ' ' + escapeHtml(c.sig.label) + ' · ' + escapeHtml(c.sub) + '</div>' +
+            '</div>';
+        }).join("");
+      }
+
+      function renderAll() {
+        recalcDerived();
+        renderRiskBanner();
+
+        var druckAll = state.items.filter(function (i) { return i.group === "druck"; });
+        var jangAll = state.items.filter(function (i) { return i.group === "jang"; });
+        var druckFiltered = druckAll.filter(matchesFilter);
+        var jangFiltered = jangAll.filter(matchesFilter);
+
+        document.getElementById("tbodyDruck").innerHTML = druckFiltered.length
+          ? druckFiltered.map(renderRow).join("")
+          : '<tr><td colspan="7" style="text-align:center; color:#64748b; padding:24px;">선택한 필터에 해당하는 지표가 없습니다.</td></tr>';
+
+        document.getElementById("tbodyJang").innerHTML = jangFiltered.length
+          ? jangFiltered.map(renderRow).join("")
+          : '<tr><td colspan="7" style="text-align:center; color:#64748b; padding:24px;">선택한 필터에 해당하는 지표가 없습니다.</td></tr>';
+
+        var allCounts = countSignals(state.items);
+        var druckCounts = countSignals(druckAll);
+        var jangCounts = countSignals(jangAll);
+
+        var score = computeRegimeScore(state.items);
+        var meta = getRegimeMeta(score);
+        document.getElementById("thermoScore").textContent = score + "점";
+        document.getElementById("thermoScore").style.color = meta.color;
+        var badge = document.getElementById("thermoBadge");
+        badge.className = "regime-pill " + meta.cls;
+        badge.textContent = meta.text;
+        document.getElementById("thermoCountText").textContent =
+          "🟢 " + allCounts.green + " · 🟡 " + allCounts.yellow + " · 🔴 " + allCounts.red;
+
+        var dScore = computeRegimeScore(druckAll);
+        var dMeta = getRegimeMeta(dScore);
+        var dp = document.getElementById("druckSummaryPill");
+        dp.className = "regime-pill " + dMeta.cls;
+        dp.textContent = "축 점수 " + dScore + "점 · " + dMeta.text.replace(/^[^\s]+\s/, "");
+
+        var jScore = computeRegimeScore(jangAll);
+        var jMeta = getRegimeMeta(jScore);
+        var jp = document.getElementById("jangSummaryPill");
+        jp.className = "regime-pill " + jMeta.cls;
+        jp.textContent = "축 점수 " + jScore + "점 · " + jMeta.text.replace(/^[^\s]+\s/, "");
+
+        document.getElementById("lastUpdatedText").textContent =
+          "데이터 기준일: " + state.lastUpdated + " (읽기 전용 · 쉬운 한글 설명)";
+
+        var allChip = document.querySelector('#filterBar [data-filter="all"]');
+        if (allChip) allChip.textContent = "전체 (" + state.items.length + ")";
+        var redChip = document.querySelector('#filterBar [data-filter="red"]');
+        if (redChip) redChip.textContent = "🔴 위험·경계 (" + allCounts.red + ")";
+
+        renderKpis();
+        renderGauge(score, meta);
+        renderDistribution(allCounts, druckCounts, jangCounts);
+      }
+
+      function showNotice(htmlText, isSuccess) {
+        var el = document.getElementById("statusNotice");
+        el.className = "notice show" + (isSuccess ? " success" : "");
+        document.getElementById("statusNoticeText").innerHTML = htmlText;
+      }
+
+      function nowStamp() {
+        var d = new Date();
+        function pad(n) { return n < 10 ? "0" + n : String(n); }
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " +
+          pad(d.getHours()) + ":" + pad(d.getMinutes());
+      }
+
+      async function loadRemoteDataJson(silentOnFail) {
+        var url = "./data.json?t=" + Date.now();
+        var resp = await fetch(url, { cache: "no-store" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        var payload = await resp.json();
+        if (!payload || !Array.isArray(payload.items)) {
+          throw new Error("invalid data.json schema");
+        }
+        var applied = 0;
+        payload.items.forEach(function (row) {
+          var item = getItem(row.id);
+          if (item && typeof row.value === "number" && isFinite(row.value)) {
+            item.value = row.value;
+            if (typeof row.prev === "number" && isFinite(row.prev)) {
+              item.prev = row.prev;
+            }
+            if (row.asOf) item.asOf = row.asOf;
+            applied += 1;
+          }
+        });
+        if (payload.lastUpdated) {
+          state.lastUpdated = payload.lastUpdated;
+        } else {
+          state.lastUpdated = nowStamp() + " (data.json 반영)";
+        }
+        saveState();
+        renderAll();
+        return applied;
+      }
+
+      async function refreshLiveMarket() {
+        var btn = document.getElementById("btnRefresh");
+        var originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> 최신 데이터 불러오는 중...';
+
+        try {
+          var applied = await loadRemoteDataJson(false);
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+          showNotice(
+            "<strong>최신 자동 갱신 데이터(<code>data.json</code>) " + applied + "건을 반영했고, 시장 온도계와 위험·경계 알림 배너를 다시 계산했습니다.</strong>",
+            true
+          );
+          return;
+        } catch (err) {
+          // Graceful fallback: keep current seed/saved values without scary popup
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+          showNotice(
+            "로컬 파일 환경이거나 아직 <code>data.json</code>을 불러오지 못해 기존 검증 수치를 그대로 표시합니다. GitHub Pages 주소(<code>https://clover4451-cyber.github.io/app/</code>)에서는 하루 2회 자동 갱신된 최신 수치를 바로 받아옵니다.",
+            false
+          );
+        }
+      }
+
+      function buildGlossary() {
+        document.getElementById("glossaryGrid").innerHTML = GLOSSARY.map(function (g) {
+          return '' +
+            '<div class="glossary-item">' +
+              '<div class="glossary-term">' + escapeHtml(g.term) + '</div>' +
+              '<div class="glossary-desc">' + escapeHtml(g.desc) + '</div>' +
+            '</div>';
+        }).join("");
+      }
+
+      function openGlossary() {
+        var m = document.getElementById("modalGlossary");
+        m.classList.add("open");
+        m.setAttribute("aria-hidden", "false");
+      }
+
+      function closeGlossary() {
+        var m = document.getElementById("modalGlossary");
+        m.classList.remove("open");
+        m.setAttribute("aria-hidden", "true");
+      }
+
+      function init() {
+        loadState();
+        buildGlossary();
+        renderAll();
+        loadRemoteDataJson(true).catch(function () {
+          // Keep built-in verified seed data when opened offline or via file://
+        });
+
+        document.getElementById("btnRefresh").addEventListener("click", refreshLiveMarket);
+        document.getElementById("btnGlossary").addEventListener("click", openGlossary);
+        document.getElementById("btnCloseGlossary").addEventListener("click", closeGlossary);
+        document.getElementById("btnConfirmGlossary").addEventListener("click", closeGlossary);
+        document.getElementById("btnCloseNotice").addEventListener("click", function () {
+          document.getElementById("statusNotice").classList.remove("show");
+        });
+
+        document.getElementById("modalGlossary").addEventListener("click", function (ev) {
+          if (ev.target === this) closeGlossary();
+        });
+
+        document.getElementById("filterBar").addEventListener("click", function (ev) {
+          var chip = ev.target.closest("[data-filter]");
+          if (!chip) return;
+          state.filter = chip.getAttribute("data-filter");
+          document.querySelectorAll("#filterBar .chip").forEach(function (c) {
+            c.classList.toggle("active", c === chip);
+          });
+          renderAll();
+        });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
