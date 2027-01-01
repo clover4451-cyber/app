@@ -1,36 +1,36 @@
 {
-  "lastUpdated": "2027-01-01 15:41 KST (자동갱신 FRED 0건 · Yahoo 11건)",
-  "sourceNote": "최근 실행: 2027-01-01 15:41 KST | mode=CSV(http1.1) | cosd=2024-12-02 | 성공 FRED 0/13, Yahoo 11/11 | FRED실패: DFF(RuntimeError:curl_rc_28:curl: (28) Operation timed out after ), DGS2(RuntimeError:curl_rc_28:curl: (28) Operation timed out after ), DGS10(RuntimeError:curl_rc_28:curl: (28) Operation timed out after ) 외 10건",
+  "lastUpdated": "2027-01-01 15:54 KST (자동갱신 FRED 13건 · Yahoo 11건)",
+  "sourceNote": "최근 실행: 2027-01-01 15:54 KST | mode=API | cosd=2024-12-02 | 성공 FRED 13/13, Yahoo 11/11",
   "items": [
     {
       "id": "fed_rate",
-      "value": 4.25,
-      "prev": 4.0,
-      "asOf": "2026-12-09 FOMC (상단)"
+      "value": 4.14,
+      "prev": 4.14,
+      "asOf": "2026-12-30 FRED"
     },
     {
       "id": "net_liq",
-      "value": 5.86,
-      "prev": 5.9,
-      "asOf": "2027-01-01 15:41 KST 자동계산"
+      "value": 5.83,
+      "prev": 5.86,
+      "asOf": "2027-01-01 15:54 KST 자동계산"
     },
     {
       "id": "walcl",
-      "value": 6758.1,
-      "prev": 6749.7,
-      "asOf": "2026-12-23 주간"
+      "value": 6750.6,
+      "prev": 6758.1,
+      "asOf": "2026-12-30 FRED"
     },
     {
       "id": "rrp",
-      "value": 0.85,
-      "prev": 1.42,
-      "asOf": "2026-12-28 일간"
+      "value": 22.28,
+      "prev": 0.6,
+      "asOf": "2026-12-31 FRED"
     },
     {
       "id": "m2",
       "value": 23623.4,
       "prev": 23532.1,
-      "asOf": "2026-11 월간"
+      "asOf": "2026-11-01 FRED"
     },
     {
       "id": "us10y",
@@ -40,9 +40,9 @@
     },
     {
       "id": "us2y",
-      "value": 4.85,
-      "prev": 4.86,
-      "asOf": "2026-12-24 미 재무부"
+      "value": 4.83,
+      "prev": 4.85,
+      "asOf": "2026-12-30 FRED"
     },
     {
       "id": "us30y",
@@ -52,33 +52,33 @@
     },
     {
       "id": "spread_10_2",
-      "value": 0.35,
-      "prev": 0.17,
-      "asOf": "2027-01-01 15:32 KST 자동계산"
+      "value": 0.23,
+      "prev": 0.23,
+      "asOf": "2026-12-31 FRED"
     },
     {
       "id": "real_yield",
-      "value": 2.86,
-      "prev": 2.87,
-      "asOf": "2026-12-22 FRED TIPS"
+      "value": 2.9,
+      "prev": 2.89,
+      "asOf": "2026-12-30 FRED"
     },
     {
       "id": "core_pce",
       "value": 3.4,
       "prev": 3.3,
-      "asOf": "2026-11 월간"
+      "asOf": "2026-11 FRED (PCEPILFE)"
     },
     {
       "id": "core_cpi",
       "value": 2.9,
-      "prev": 2.6,
-      "asOf": "2026-11 월간 (BLS)"
+      "prev": 2.9,
+      "asOf": "2026-11 FRED (CPILFESL)"
     },
     {
       "id": "tga",
-      "value": 900.4,
-      "prev": 849.7,
-      "asOf": "2026-12-23 주간평균"
+      "value": 899.4,
+      "prev": 900.4,
+      "asOf": "2026-12-30 FRED"
     },
     {
       "id": "dxy",
@@ -94,9 +94,9 @@
     },
     {
       "id": "hy_oas",
-      "value": 3.55,
-      "prev": 3.58,
-      "asOf": "2026-12-23 FRED"
+      "value": 3.56,
+      "prev": 3.51,
+      "asOf": "2026-12-30 FRED"
     },
     {
       "id": "wti",
@@ -126,7 +126,7 @@
       "id": "cu_au",
       "value": 1.679,
       "prev": 1.497,
-      "asOf": "2027-01-01 15:41 KST 자동계산"
+      "asOf": "2027-01-01 15:54 KST 자동계산"
     },
     {
       "id": "sp500",
