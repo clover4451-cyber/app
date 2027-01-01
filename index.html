@@ -128,6 +128,49 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .thermo-delta {
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #475569;
+    }
+    .thermo-delta.down { color: #dc2626; }
+    .thermo-delta.up { color: #059669; }
+    .thermo-method {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+    .core-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e40af;
+      background: #dbeafe;
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+    .worsen-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #991b1b;
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      padding: 1px 7px;
+      border-radius: 999px;
+      margin-top: 3px;
+      white-space: nowrap;
+    }
+    .score-mini {
+      font-size: 12px;
+      color: #475569;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
     .thermo-meta {
       display: flex;
       flex-direction: column;
@@ -761,12 +804,14 @@
 
       <div class="thermometer-bar" aria-live="polite">
         <div>
-          <div class="thermo-label">전체 시장 온도계</div>
-          <div class="thermo-score" id="thermoScore">--점</div>
+          <div class="thermo-label">전체 시장 온도계 (가중 연속)</div>
+          <div class="thermo-score" id="thermoScore">--.-점</div>
         </div>
         <div class="thermo-meta">
           <span class="regime-pill regime-red" id="thermoBadge">계산 중...</span>
-          <span style="font-size:12.5px; color:#64748b;" id="thermoCountText">🟢 0 · 🟡 0 · 🔴 0</span>
+          <span class="thermo-delta" id="thermoDeltaText">이전 --.- → 현재 --.-</span>
+          <span style="font-size:12px; color:#64748b;" id="thermoCountText">🟢 0 · 🟡 0 · 🔴 0</span>
+          <span class="thermo-method">연속 점수 + 핵심 5대 지표 2배 가중 · 낮을수록 긴축/경계</span>
         </div>
       </div>
 
@@ -870,7 +915,7 @@
     <section class="visuals-grid">
       <div class="viz-card">
         <h3 class="viz-title">🌡️ 유동성 · 리스크 종합 온도계</h3>
-        <p class="viz-sub">전체 지표 신호를 0점(긴축·경계) ~ 100점(완화·유리)으로 환산한 게이지입니다.</p>
+        <p class="viz-sub">연속 점수 + 핵심 5대 지표(US10Y·실질금리·DXY·순유동성·HY OAS) 2배 가중 · 낮을수록 긴축/경계</p>
         <div id="gaugeContainer" style="width:100%; display:flex; justify-content:center;"></div>
       </div>
       <div class="viz-card">
@@ -1649,15 +1694,106 @@
         return c;
       }
 
-      function computeRegimeScore(list) {
+      var CORE_WEIGHT_IDS = {
+        us10y: true,
+        real_yield: true,
+        dxy: true,
+        net_liq: true,
+        hy_oas: true
+      };
+
+      function getWeight(item) {
+        return CORE_WEIGHT_IDS[item.id] ? 2 : 1;
+      }
+
+      function clamp(num, minVal, maxVal) {
+        return Math.max(minVal, Math.min(maxVal, num));
+      }
+
+      function mapLinear(val, inMin, inMax, outMin, outMax) {
+        if (Math.abs(inMax - inMin) < 1e-9) return outMin;
+        var ratio = (val - inMin) / (inMax - inMin);
+        return outMin + ratio * (outMax - outMin);
+      }
+
+      function evalSubScore(item, val, refVal) {
+        var v = Number(val);
+        var r = Number(refVal);
+        if (!isFinite(v)) return 50;
+
+        switch (item.evalType) {
+          case "threshold_low": {
+            var g = item.goodMax;
+            var n = item.neutralMax;
+            var span = Math.max(n - g, 1e-6);
+            var severe = n + span * 1.2;
+            var best = g - span;
+            if (v <= g) return clamp(mapLinear(v, best, g, 100, 75), 75, 100);
+            if (v <= n) return clamp(mapLinear(v, g, n, 75, 40), 40, 75);
+            return clamp(mapLinear(v, n, severe, 40, 0), 0, 40);
+          }
+
+          case "net_liq":
+            if (v >= 6.1) return clamp(mapLinear(v, 6.1, 6.45, 75, 100), 75, 100);
+            if (v >= 5.75) return clamp(mapLinear(v, 5.75, 6.1, 40, 75), 40, 75);
+            return clamp(mapLinear(v, 5.4, 5.75, 0, 40), 0, 40);
+
+          case "rrp":
+            if (v >= 150) return clamp(mapLinear(v, 150, 400, 75, 100), 75, 100);
+            if (v >= 10) return clamp(mapLinear(v, 10, 150, 40, 75), 40, 75);
+            return clamp(mapLinear(v, 0, 10, 0, 40), 0, 40);
+
+          case "spread":
+            if (v < 0) return clamp(mapLinear(v, -0.8, 0, 0, 40), 0, 40);
+            if (v < 0.25) return clamp(mapLinear(v, 0, 0.25, 40, 75), 40, 75);
+            if (v <= 0.75) return clamp(mapLinear(v, 0.25, 0.75, 75, 100), 75, 100);
+            if (v <= 1.25) return clamp(mapLinear(v, 0.75, 1.25, 100, 75), 75, 100);
+            return clamp(mapLinear(v, 1.25, 2.25, 75, 40), 40, 75);
+
+          case "trend_high": {
+            var baseH = (isFinite(r) && Math.abs(r) > 1e-9) ? r : v;
+            var pctH = ((v - baseH) / Math.abs(baseH)) * 100;
+            return clamp(55 + pctH * 25, 0, 100);
+          }
+
+          case "trend_neutral":
+            return 55;
+
+          case "equity_trend": {
+            var baseE = (isFinite(r) && Math.abs(r) > 1e-9) ? r : v;
+            var pctE = ((v - baseE) / Math.abs(baseE)) * 100;
+            return clamp(65 + pctE * 12, 0, 100);
+          }
+
+          case "kospi":
+            if (v >= 5500) return clamp(mapLinear(v, 5500, 6000, 75, 100), 75, 100);
+            if (v >= 4800) return clamp(mapLinear(v, 4800, 5500, 40, 75), 40, 75);
+            return clamp(mapLinear(v, 4400, 4800, 0, 40), 0, 40);
+
+          default:
+            return 50;
+        }
+      }
+
+      function isWorsenedInRed(item) {
+        if (evalSignal(item).level !== "red") return false;
+        var cur = evalSubScore(item, item.value, item.prev);
+        var prv = evalSubScore(item, item.prev, item.prev);
+        return (cur - prv) < -0.05;
+      }
+
+      function computeRegimeScore(list, usePrev) {
         if (!list.length) return 50;
-        var sum = 0;
+        var weightedSum = 0;
+        var totalWeight = 0;
         list.forEach(function (i) {
-          var s = evalSignal(i).level;
-          if (s === "green") sum += 100;
-          else if (s === "yellow") sum += 50;
+          var w = getWeight(i);
+          var val = usePrev ? i.prev : i.value;
+          var score = evalSubScore(i, val, i.prev);
+          weightedSum += score * w;
+          totalWeight += w;
         });
-        return Math.round(sum / list.length);
+        return totalWeight > 0 ? Math.round((weightedSum / totalWeight) * 10) / 10 : 50;
       }
 
       function getRegimeMeta(score) {
@@ -1712,15 +1848,25 @@
         title.textContent = "⚠️ 위험·경계 신호가 포착되었습니다 (먼저 확인해 보세요)";
         badge.textContent = "위험 " + redItems.length + "건";
         grid.style.display = "grid";
+        var worsenCount = redItems.filter(isWorsenedInRed).length;
+        if (worsenCount > 0) {
+          title.textContent = "⚠️ 위험·경계 신호 포착 (빨간불 내 추가 악화 " + worsenCount + "건 포함)";
+        }
         grid.innerHTML = redItems.map(function (i) {
+          var curS = evalSubScore(i, i.value, i.prev);
+          var prvS = evalSubScore(i, i.prev, i.prev);
+          var worsened = (curS - prvS) < -0.05;
+          var badgeHtml = worsened ? '<div class="worsen-chip">⚠️ 빨간불 내 추가 악화 (' + prvS.toFixed(1) + '→' + curS.toFixed(1) + '점)</div>' : '';
+          var coreTag = CORE_WEIGHT_IDS[i.id] ? ' <span class="core-badge">핵심 2×</span>' : '';
           return '' +
             '<div class="risk-item">' +
               '<div class="risk-item-top">' +
-                '<span class="risk-item-name">🔴 ' + escapeHtml(i.nameKo) + ' <span style="font-size:12px; color:#64748b; font-weight:600;">(' + escapeHtml(i.en) + ')</span></span>' +
+                '<span class="risk-item-name">🔴 ' + escapeHtml(i.nameKo) + coreTag + '</span>' +
                 '<span class="risk-item-val">' + fmtNum(i.value, i.decimals) + ' ' + escapeHtml(i.unit) + '</span>' +
               '</div>' +
               '<div class="risk-item-desc">' + escapeHtml(i.riskShort) + '</div>' +
-              '<div class="risk-item-rule">' + escapeHtml(i.riskRule) + '</div>' +
+              '<div class="risk-item-rule">' + escapeHtml(i.riskRule) + ' · 점수 ' + curS.toFixed(1) + '점</div>' +
+              badgeHtml +
             '</div>';
         }).join("");
       }
@@ -1735,7 +1881,7 @@
         return '' +
           '<tr' + rowCls + '>' +
             '<td>' +
-              '<div class="ind-name">' + escapeHtml(item.nameKo) + ' <span class="ind-en">' + escapeHtml(item.en) + '</span></div>' +
+              '<div class="ind-name">' + escapeHtml(item.nameKo) + ' <span class="ind-en">' + escapeHtml(item.en) + '</span>' + (CORE_WEIGHT_IDS[item.id] ? ' <span class="core-badge">핵심 2×</span>' : '') + '</div>' +
               '<div class="ind-easy">' + escapeHtml(item.easyDesc) + '</div>' +
             '</td>' +
             '<td><span class="' + sourceBadgeClass(item.source) + '">' + escapeHtml(item.source) + '</span></td>' +
@@ -1750,6 +1896,8 @@
             '<td>' +
               '<div class="signal-box">' +
                 '<span class="regime-pill ' + pillCls + '">' + dot + ' ' + escapeHtml(sig.label) + '</span>' +
+                '<span class="score-mini">세부 점수 ' + evalSubScore(item, item.value, item.prev).toFixed(1) + '점' + (CORE_WEIGHT_IDS[item.id] ? ' (가중 2×)' : '') + '</span>' +
+                (isWorsenedInRed(item) ? '<span class="worsen-chip">⚠️ 빨간불 내 추가 악화</span>' : '') +
                 '<span class="dir-hint">' + escapeHtml(item.dirHint) + '</span>' +
               '</div>' +
             '</td>' +
@@ -1780,7 +1928,7 @@
             '<text x="45" y="182" text-anchor="middle" font-size="12" fill="#dc2626" font-weight="700">경계 (0)</text>' +
             '<text x="160" y="25" text-anchor="middle" font-size="12" fill="#d97706" font-weight="700">중립 (50)</text>' +
             '<text x="275" y="182" text-anchor="middle" font-size="12" fill="#059669" font-weight="700">완화 (100)</text>' +
-            '<text x="160" y="126" text-anchor="middle" font-size="34" fill="' + meta.color + '" font-weight="800">' + score + '점</text>' +
+            '<text x="160" y="126" text-anchor="middle" font-size="32" fill="' + meta.color + '" font-weight="800">' + score.toFixed(1) + '점</text>' +
           '</svg>';
       }
 
@@ -1876,27 +2024,33 @@
         var druckCounts = countSignals(druckAll);
         var jangCounts = countSignals(jangAll);
 
-        var score = computeRegimeScore(state.items);
+        var score = computeRegimeScore(state.items, false);
+        var prevScore = computeRegimeScore(state.items, true);
+        var deltaScore = Math.round((score - prevScore) * 10) / 10;
         var meta = getRegimeMeta(score);
-        document.getElementById("thermoScore").textContent = score + "점";
+        document.getElementById("thermoScore").textContent = score.toFixed(1) + "점";
         document.getElementById("thermoScore").style.color = meta.color;
         var badge = document.getElementById("thermoBadge");
         badge.className = "regime-pill " + meta.cls;
         badge.textContent = meta.text;
+        var deltaEl = document.getElementById("thermoDeltaText");
+        var deltaArrow = deltaScore < 0 ? "▼ " : deltaScore > 0 ? "▲ +" : "― ";
+        deltaEl.textContent = "이전 " + prevScore.toFixed(1) + " → 현재 " + score.toFixed(1) + " (" + deltaArrow + deltaScore.toFixed(1) + "점)";
+        deltaEl.className = "thermo-delta" + (deltaScore < 0 ? " down" : deltaScore > 0 ? " up" : "");
         document.getElementById("thermoCountText").textContent =
           "🟢 " + allCounts.green + " · 🟡 " + allCounts.yellow + " · 🔴 " + allCounts.red;
 
-        var dScore = computeRegimeScore(druckAll);
+        var dScore = computeRegimeScore(druckAll, false);
         var dMeta = getRegimeMeta(dScore);
         var dp = document.getElementById("druckSummaryPill");
         dp.className = "regime-pill " + dMeta.cls;
-        dp.textContent = "축 점수 " + dScore + "점 · " + dMeta.text.replace(/^[^\s]+\s/, "");
+        dp.textContent = "축 점수 " + dScore.toFixed(1) + "점 · " + dMeta.text.replace(/^[^\s]+\s/, "");
 
-        var jScore = computeRegimeScore(jangAll);
+        var jScore = computeRegimeScore(jangAll, false);
         var jMeta = getRegimeMeta(jScore);
         var jp = document.getElementById("jangSummaryPill");
         jp.className = "regime-pill " + jMeta.cls;
-        jp.textContent = "축 점수 " + jScore + "점 · " + jMeta.text.replace(/^[^\s]+\s/, "");
+        jp.textContent = "축 점수 " + jScore.toFixed(1) + "점 · " + jMeta.text.replace(/^[^\s]+\s/, "");
 
         document.getElementById("lastUpdatedText").textContent =
           "데이터 기준일: " + state.lastUpdated + " (읽기 전용 · 쉬운 한글 설명)";
