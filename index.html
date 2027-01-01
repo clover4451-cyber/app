@@ -165,6 +165,28 @@
       margin-top: 3px;
       white-space: nowrap;
     }
+    .shock-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #92400e;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      padding: 1px 7px;
+      border-radius: 999px;
+      margin-top: 3px;
+      white-space: nowrap;
+      cursor: help;
+    }
+    .timing-warn {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #b45309;
+      margin-top: 3px;
+      line-height: 1.35;
+    }
     .score-mini {
       font-size: 12px;
       color: #475569;
@@ -872,7 +894,7 @@
     <header class="topbar">
       <div class="brand-group">
         <h1 class="brand-title">📊 드라켄밀러 · 장우진 핵심 지표 체커</h1>
-        <div class="brand-sub" id="lastUpdatedText">데이터 기준일: 2026-12-29 검증치 (읽기 전용 · 쉬운 한글 설명)</div>
+        <div class="brand-sub" id="lastUpdatedText">데이터 기준일: 불러오는 중... · 읽기 전용 · 쉬운 한글 설명</div>
       </div>
 
       <div class="thermometer-bar" aria-live="polite">
@@ -884,7 +906,7 @@
           <span class="regime-pill regime-red" id="thermoBadge">계산 중...</span>
           <span class="thermo-delta" id="thermoDeltaText">이전 --.- → 현재 --.-</span>
           <span style="font-size:12px; color:#64748b;" id="thermoCountText">🟢 0 · 🟡 0 · 🔴 0</span>
-          <span class="thermo-method">유동성·금리(핵심 5개) 70% + 실물·증시·기타(19개) 30% · 낮을수록 긴축/경계</span>
+          <span class="thermo-method">신용(20%)·달러(15%)·순유동성(15%)·10Y(12%)·실질(8%) = 핵심 70% + 기타(19개) 30% · 낮을수록 긴축/경계</span>
         </div>
       </div>
 
@@ -898,8 +920,8 @@
     <section class="split-strip" aria-live="polite">
       <div class="split-card red" id="splitCoreCard">
         <div>
-          <div class="split-label">유동성·금리 체감 (핵심 5개)</div>
-          <div class="split-sub">US10Y · 실질금리 · DXY · 순유동성 · HY OAS</div>
+          <div class="split-label">유동성·금리 체감 (핵심 5개 · 70%)</div>
+          <div class="split-sub">HY OAS 20% · DXY 15% · 순유동성 15% · US10Y 12% · 실질금리 8%</div>
         </div>
         <div class="split-val red" id="splitCoreVal">이전 --.- → 현재 --.- <span class="split-delta" id="splitCoreDelta">--</span></div>
       </div>
@@ -1009,7 +1031,7 @@
     <section class="visuals-grid">
       <div class="viz-card">
         <h3 class="viz-title">🌡️ 유동성 · 리스크 종합 온도계</h3>
-        <p class="viz-sub">유동성·금리(핵심 5개) 70% + 실물·증시·기타(19개) 30% · 낮을수록 긴축/경계</p>
+        <p class="viz-sub">신용(20%)·달러(15%)·순유동성(15%)·10Y(12%)·실질(8%) = 핵심 70% + 기타(19개) 30% · 낮을수록 긴축/경계</p>
         <div id="gaugeContainer" style="width:100%; display:flex; justify-content:center;"></div>
       </div>
       <div class="viz-card">
@@ -1087,9 +1109,9 @@
           asOf: "2026-12-09 FOMC (상단)",
           dirHint: "낮을수록 완화(유리)",
           evalType: "threshold_low",
-          goodMax: 3.00,
-          neutralMax: 3.99,
-          riskRule: "경계 기준 3.99% 초과 (현재 재인상 국면)",
+          goodMax: 3.25,
+          neutralMax: 4.25,
+          riskRule: "경계 기준 4.25% 초과 (현재 재인상 국면)",
           riskShort: "미국 중앙은행이 금리를 다시 올리며 시중 돈줄을 조이고 있어요.",
           why: "12월 2차 인상(4.00~4.25%)으로 긴축 재개. 드러켄밀러는 '연준과 싸우지 마라'를 최우선 원칙으로 강조합니다.",
           url: "https://www.federalreserve.gov/releases/h15/",
@@ -1195,11 +1217,11 @@
           asOf: "2026-12-24 미 재무부",
           dirHint: "낮을수록 완화(유리)",
           evalType: "threshold_low",
-          goodMax: 4.00,
-          neutralMax: 4.60,
-          riskRule: "경계 기준 4.60% 초과 (5% 돌파)",
+          goodMax: 4.30,
+          neutralMax: 5.20,
+          riskRule: "경계 기준 5.20% 초과 (5.2%↑ 빨강 · 6.3% 부근 0점)",
           riskShort: "장기 이자가 너무 높아 대출과 기술주 가격에 큰 부담이에요.",
-          why: "5% 선을 돌파하며 채권 시장 부담이 커졌습니다. 4.6% 아래로 내려오면 주식 숨통이 트입니다.",
+          why: "5% 선 위(5.2%)에서 채권 시장 부담이 이어집니다. 5.2% 아래로 내려오면 주식 숨통이 트이고, 5.5%↑는 심각 구간으로 봅니다.",
           url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView",
           urlLabel: "미 재무부",
           yahoo: "^TNX"
@@ -1241,9 +1263,9 @@
           asOf: "2026-12-24 미 재무부",
           dirHint: "낮을수록 완화(유리)",
           evalType: "threshold_low",
-          goodMax: 4.20,
-          neutralMax: 4.90,
-          riskRule: "경계 기준 4.90% 초과",
+          goodMax: 4.50,
+          neutralMax: 5.50,
+          riskRule: "경계 기준 5.50% 초과 (6.7% 부근 0점)",
           riskShort: "장기 채권 시장이 미국의 빚과 물가 상승을 강하게 경계 중이에요.",
           why: "장기 채권 자경단 압박을 상징하는 수치. 5.4%대는 재정적자 우려가 짙다는 신호입니다.",
           url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView",
@@ -1286,9 +1308,9 @@
           asOf: "2026-12-22 FRED TIPS",
           dirHint: "낮을수록 완화(유리)",
           evalType: "threshold_low",
-          goodMax: 1.50,
-          neutralMax: 2.20,
-          riskRule: "경계 기준 2.20% 초과",
+          goodMax: 1.80,
+          neutralMax: 2.50,
+          riskRule: "경계 기준 2.50% 초과 (3.3% 부근 0점)",
           riskShort: "물가를 빼고도 안전한 국채 이자가 높아 주식·금 매력이 눌려요.",
           why: "무위험으로 연 2.86%의 실질 수익을 주는 환경은 주식·금 등 위험자산에 큰 부담입니다.",
           url: "https://fred.stlouisfed.org/series/DFII10",
@@ -1309,9 +1331,9 @@
           asOf: "2026-11 월간",
           dirHint: "낮을수록(2% 근접) 유리",
           evalType: "threshold_low",
-          goodMax: 2.3,
-          neutralMax: 2.8,
-          riskRule: "경계 기준 2.8% 초과 (목표치 2%)",
+          goodMax: 2.5,
+          neutralMax: 3.3,
+          riskRule: "경계 기준 3.30% 초과 (목표치 2% · 4.3% 부근 0점)",
           riskShort: "연준이 가장 보는 물가가 목표(2%)보다 훨씬 높아 금리를 내리기 어려워요.",
           why: "헤드라인 PCE는 3.8%, 근원 PCE는 3.4%로 목표치(2%)보다 높아 금리 인상의 핵심 근거입니다.",
           url: "https://tradingeconomics.com/united-states/core-pce-price-index-annual-change",
@@ -1332,9 +1354,9 @@
           asOf: "2026-11 월간 (BLS)",
           dirHint: "낮을수록(2% 근접) 유리",
           evalType: "threshold_low",
-          goodMax: 2.3,
-          neutralMax: 2.8,
-          riskRule: "경계 기준 2.8% 초과",
+          goodMax: 2.4,
+          neutralMax: 3.1,
+          riskRule: "경계 기준 3.10% 초과 (3.9% 부근 0점)",
           riskShort: "장바구니 근원 물가가 다시 오르며 인플레이션 불씨가 남았어요.",
           why: "5개월 만에 최고치(2.9%)로 올라 물가가 다시 끈적해졌음을 보여줍니다.",
           url: "https://tradingeconomics.com/united-states/core-inflation-rate",
@@ -1630,7 +1652,7 @@
 
       var state = {
         items: [],
-        lastUpdated: "2026-12-29 검증 기준",
+        lastUpdated: "2026-12-29 내장 검증치",
         filter: "all"
       };
 
@@ -1684,6 +1706,36 @@
 
       function getItem(id) {
         return state.items.find(function (i) { return i.id === id; });
+      }
+
+      function shortDate(asOf) {
+        var s = String(asOf || "");
+        return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : "";
+      }
+
+      // US10Y와 US2Y의 기준일(YYYY-MM-DD)이 다르면 시점차 주의를 돌려준다.
+      function rateTimingMismatch() {
+        var us10 = getItem("us10y");
+        var us2 = getItem("us2y");
+        if (!us10 || !us2) return null;
+        var d10 = shortDate(us10.asOf);
+        var d2 = shortDate(us2.asOf);
+        if (!d10 || !d2 || d10 === d2) return null;
+        return { us10Date: d10, us2Date: d2 };
+      }
+
+      function timingMismatchNote() {
+        var mm = rateTimingMismatch();
+        if (!mm) return "";
+        return " · ⚠️ 시점차 주의 (US10Y " + mm.us10Date + " vs US2Y " + mm.us2Date + ")";
+      }
+
+      function timingWarningHtml(item) {
+        if (!item || (item.id !== "us2y" && item.id !== "spread_10_2")) return "";
+        var mm = rateTimingMismatch();
+        if (!mm) return "";
+        var tip = "US10Y 기준일(" + mm.us10Date + ")과 US2Y 기준일(" + mm.us2Date + ")이 서로 달라 두 금리에서 계산한 값에 시점차가 있습니다.";
+        return '<div class="timing-warn" title="' + escapeHtml(tip) + '">⚠️ 시점차 주의 · US10Y ' + escapeHtml(mm.us10Date) + ' vs US2Y ' + escapeHtml(mm.us2Date) + '</div>';
       }
 
       function recalcDerived() {
@@ -1740,10 +1792,26 @@
             if (v >= 0) return { level: "yellow", label: "중립/관찰" };
             return { level: "red", label: "경계/긴축" };
 
-          case "trend_high":
+          case "trend_high": {
+            var pctSig = (isFinite(p) && Math.abs(p) > 1e-9) ? ((v - p) / Math.abs(p)) * 100 : 0;
+            if (pctSig >= 5) {
+              return {
+                level: "yellow",
+                label: "급등(관세/공급 충격 주의)",
+                tip: "전일 대비 +" + pctSig.toFixed(1) + "% 급등 — 하루 ±5% 이상 급등락은 관세·공급 충격일 수 있어 추세 신호로 단정하지 않고 과열 보정(중립 부근, 최대 75점 상한)을 적용합니다."
+              };
+            }
+            if (pctSig <= -5) {
+              return {
+                level: "yellow",
+                label: "급락(충격 관찰)",
+                tip: "전일 대비 " + pctSig.toFixed(1) + "% 급락 — 하루 ±5% 이상 급등락은 관세·공급 충격일 수 있어 추세 신호로 단정하지 않고 과열 보정(중립 부근, 최소 40점)을 적용합니다."
+              };
+            }
             if (v > p * 1.002) return { level: "green", label: "유리/완화" };
             if (v < p * 0.992) return { level: "red", label: "경계/긴축" };
             return { level: "yellow", label: "중립/관찰" };
+          }
 
           case "trend_neutral":
             return { level: "yellow", label: "중립/관찰" };
@@ -1789,16 +1857,30 @@
         return c;
       }
 
-      var CORE_WEIGHT_IDS = {
-        us10y: true,
-        real_yield: true,
-        dxy: true,
-        net_liq: true,
-        hy_oas: true
+      // 핵심 5개 가중치 합계 0.70 (나머지 19개는 0.30 균등 = 각 0.30/19)
+      // us10y + real_yield = 0.12 + 0.08 = 0.20 으로 금리 쌍둥이 비중을 제한
+      var CORE_WEIGHTS = {
+        hy_oas: 0.20,
+        dxy: 0.15,
+        net_liq: 0.15,
+        us10y: 0.12,
+        real_yield: 0.08
       };
+      var CORE_WEIGHT_TOTAL = 0.70;
+      var OTHER_WEIGHT_TOTAL = 0.30;
 
-      function getWeight(item) {
-        return CORE_WEIGHT_IDS[item.id] ? 2 : 1;
+      function isCoreItem(id) {
+        return Object.prototype.hasOwnProperty.call(CORE_WEIGHTS, id);
+      }
+
+      function coreWeight(id) {
+        return isCoreItem(id) ? CORE_WEIGHTS[id] : 0;
+      }
+
+      function coreBadgeHtml(id) {
+        if (!isCoreItem(id)) return "";
+        var wPct = Math.round(coreWeight(id) * 100);
+        return ' <span class="core-badge" title="핵심 70% 그룹 내 가중치 ' + wPct + '%">핵심 ' + wPct + '%</span>';
       }
 
       function clamp(num, minVal, maxVal) {
@@ -1848,6 +1930,10 @@
           case "trend_high": {
             var baseH = (isFinite(r) && Math.abs(r) > 1e-9) ? r : v;
             var pctH = ((v - baseH) / Math.abs(baseH)) * 100;
+            if (Math.abs(pctH) >= 5) {
+              // 하루 ±5% 이상 급등락은 관세·공급 충격 가능성 → 추세 점수 폭주 대신 완만한 과열 보정(최대 75점 상한)
+              return clamp(55 + pctH * 1.5, 40, 75);
+            }
             return clamp(55 + pctH * 25, 0, 100);
           }
 
@@ -1877,17 +1963,37 @@
         return (cur - prv) < -0.05;
       }
 
+      function subScoreOf(item, usePrev) {
+        return evalSubScore(item, usePrev ? item.prev : item.value, item.prev);
+      }
+
+      function computeCoreWeightedAvg(items, usePrev) {
+        if (!items.length) return 50;
+        var totalW = 0;
+        var weighted = 0;
+        items.forEach(function (i) {
+          var w = coreWeight(i.id);
+          totalW += w;
+          weighted += w * subScoreOf(i, usePrev);
+        });
+        if (totalW <= 0) {
+          return items.reduce(function (s, i) { return s + subScoreOf(i, usePrev); }, 0) / items.length;
+        }
+        return weighted / totalW;
+      }
+
       function computeRegimeScore(list, usePrev) {
         if (!list.length) return 50;
-        var core = list.filter(function (i) { return Boolean(CORE_WEIGHT_IDS[i.id]); });
-        var other = list.filter(function (i) { return !CORE_WEIGHT_IDS[i.id]; });
+        var core = list.filter(function (i) { return isCoreItem(i.id); });
+        var other = list.filter(function (i) { return !isCoreItem(i.id); });
         if (core.length && other.length) {
-          var coreAvg = core.reduce(function (s, i) { return s + evalSubScore(i, usePrev ? i.prev : i.value, i.prev); }, 0) / core.length;
-          var otherAvg = other.reduce(function (s, i) { return s + evalSubScore(i, usePrev ? i.prev : i.value, i.prev); }, 0) / other.length;
-          return Math.round((coreAvg * 0.7 + otherAvg * 0.3) * 10) / 10;
+          var coreAvg = computeCoreWeightedAvg(core, usePrev);
+          var otherAvg = other.reduce(function (s, i) { return s + subScoreOf(i, usePrev); }, 0) / other.length;
+          return Math.round((coreAvg * CORE_WEIGHT_TOTAL + otherAvg * OTHER_WEIGHT_TOTAL) * 10) / 10;
         }
-        var sum = list.reduce(function (s, i) { return s + evalSubScore(i, usePrev ? i.prev : i.value, i.prev); }, 0);
-        return Math.round((sum / list.length) * 10) / 10;
+        if (core.length) return Math.round(computeCoreWeightedAvg(core, usePrev) * 10) / 10;
+        var sum = other.reduce(function (s, i) { return s + subScoreOf(i, usePrev); }, 0);
+        return Math.round((sum / other.length) * 10) / 10;
       }
 
       function getRegimeMeta(score) {
@@ -1951,7 +2057,7 @@
           var prvS = evalSubScore(i, i.prev, i.prev);
           var worsened = (curS - prvS) < -0.05;
           var badgeHtml = worsened ? '<div class="worsen-chip">⚠️ 빨간불 내 추가 악화 (' + prvS.toFixed(1) + '→' + curS.toFixed(1) + '점)</div>' : '';
-          var coreTag = CORE_WEIGHT_IDS[i.id] ? ' <span class="core-badge">핵심 70%</span>' : '';
+          var coreTag = coreBadgeHtml(i.id);
           return '' +
             '<div class="risk-item">' +
               '<div class="risk-item-top">' +
@@ -1975,13 +2081,14 @@
         return '' +
           '<tr' + rowCls + '>' +
             '<td>' +
-              '<div class="ind-name">' + escapeHtml(item.nameKo) + ' <span class="ind-en">' + escapeHtml(item.en) + '</span>' + (CORE_WEIGHT_IDS[item.id] ? ' <span class="core-badge">핵심 70%</span>' : '') + '</div>' +
+              '<div class="ind-name">' + escapeHtml(item.nameKo) + ' <span class="ind-en">' + escapeHtml(item.en) + '</span>' + coreBadgeHtml(item.id) + '</div>' +
               '<div class="ind-easy">' + escapeHtml(item.easyDesc) + '</div>' +
             '</td>' +
             '<td><span class="' + sourceBadgeClass(item.source) + '">' + escapeHtml(item.source) + '</span></td>' +
             '<td>' +
               '<div class="val-readout">' + fmtNum(item.value, item.decimals) + '<span class="val-unit">' + escapeHtml(item.unit) + '</span></div>' +
               '<div class="val-date">' + escapeHtml(item.asOf) + '</div>' +
+              timingWarningHtml(item) +
             '</td>' +
             '<td>' +
               '<div class="delta-text ' + d.cls + '">' + escapeHtml(d.text) + '</div>' +
@@ -1989,8 +2096,9 @@
             '</td>' +
             '<td>' +
               '<div class="signal-box">' +
-                '<span class="regime-pill ' + pillCls + '">' + dot + ' ' + escapeHtml(sig.label) + '</span>' +
-                '<span class="score-mini">세부 점수 ' + evalSubScore(item, item.value, item.prev).toFixed(1) + '점' + (CORE_WEIGHT_IDS[item.id] ? ' (핵심 70% 그룹)' : '') + '</span>' +
+                '<span class="regime-pill ' + pillCls + '"' + (sig.tip ? ' title="' + escapeHtml(sig.tip) + '"' : '') + '>' + dot + ' ' + escapeHtml(sig.label) + '</span>' +
+                '<span class="score-mini">세부 점수 ' + evalSubScore(item, item.value, item.prev).toFixed(1) + '점' + (isCoreItem(item.id) ? ' (핵심 70% 그룹 · 가중치 ' + Math.round(coreWeight(item.id) * 100) + '%)' : '') + '</span>' +
+                (sig.tip ? '<span class="shock-chip" title="' + escapeHtml(sig.tip) + '">⚠️ 충격 보정</span>' : '') +
                 (isWorsenedInRed(item) ? '<span class="worsen-chip">⚠️ 빨간불 내 추가 악화</span>' : '') +
                 '<span class="dir-hint">' + escapeHtml(item.dirHint) + '</span>' +
               '</div>' +
@@ -2074,7 +2182,7 @@
           {
             title: "장단기 금리차 (10Y-2Y Spread)",
             value: (spread.value >= 0 ? "+" : "") + fmtNum(spread.value, 2) + "%p",
-            sub: "경기침체 경보등 · 적정 양수 유리",
+            sub: "경기침체 경보등 · 적정 양수 유리" + timingMismatchNote(),
             sig: evalSignal(spread)
           },
           {
@@ -2108,11 +2216,11 @@
       }
 
       function renderSplitScores(mainDelta) {
-        var coreItems = state.items.filter(function (i) { return Boolean(CORE_WEIGHT_IDS[i.id]); });
-        var otherItems = state.items.filter(function (i) { return !CORE_WEIGHT_IDS[i.id]; });
+        var coreItems = state.items.filter(function (i) { return isCoreItem(i.id); });
+        var otherItems = state.items.filter(function (i) { return !isCoreItem(i.id); });
 
-        var corePrev = computeSimpleAvg(coreItems, true);
-        var coreCur = computeSimpleAvg(coreItems, false);
+        var corePrev = Math.round(computeCoreWeightedAvg(coreItems, true) * 10) / 10;
+        var coreCur = Math.round(computeCoreWeightedAvg(coreItems, false) * 10) / 10;
         var coreDelta = Math.round((coreCur - corePrev) * 10) / 10;
 
         var otherPrev = computeSimpleAvg(otherItems, true);
@@ -2205,7 +2313,7 @@
         jp.textContent = "축 점수 " + jScore.toFixed(1) + "점 · " + jMeta.text.replace(/^[^\s]+\s/, "");
 
         document.getElementById("lastUpdatedText").textContent =
-          "데이터 기준일: " + state.lastUpdated + " (읽기 전용 · 쉬운 한글 설명)";
+          "데이터 기준일: " + state.lastUpdated + " · 읽기 전용 · 쉬운 한글 설명";
 
         var allChip = document.querySelector('#filterBar [data-filter="all"]');
         if (allChip) allChip.textContent = "전체 (" + state.items.length + ")";
