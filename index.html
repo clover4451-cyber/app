@@ -141,6 +141,31 @@
       color: var(--text-muted);
       margin-top: 1px;
     }
+    .formula-version {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      cursor: help;
+    }
+    .display-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      background: #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 5px;
+      cursor: help;
+    }
+    .risk-asof {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+    }
+    .risk-banner.safe .risk-asof {
+      color: #065f46;
+    }
     .core-badge {
       display: inline-flex;
       align-items: center;
@@ -906,7 +931,8 @@
           <span class="regime-pill regime-red" id="thermoBadge">계산 중...</span>
           <span class="thermo-delta" id="thermoDeltaText">이전 --.- → 현재 --.-</span>
           <span style="font-size:12px; color:#64748b;" id="thermoCountText">🟢 0 · 🟡 0 · 🔴 0</span>
-          <span class="thermo-method">신용(20%)·달러(15%)·순유동성(15%)·10Y(12%)·실질(8%) = 핵심 70% + 기타(19개) 30% · 낮을수록 긴축/경계</span>
+          <span class="thermo-method">신용(20%)·달러(15%)·순유동성(15%)·10Y(12%)·실질(8%) = 핵심 70% + 기타(18개, 구리는 표시용 제외) 30% · 낮을수록 긴축/경계</span>
+          <span class="formula-version" id="formulaVersion" title="구 산식(v1) 대비 비교 시 산식 변경분 감안 · 산식 v2 (2027-01-01): 구리(copper)는 표시용으로 점수에서 제외하고 구리/금 비율(cu_au)만 반영, 경계 눈금 재조정, ±5% 충격 보정 상한 65점">산식 v2 (2027-01-01) · 구리 단일화 · 경계 눈금 재조정 · v1 원본 34.1 / 1차 43.5 → v2 --.- · 구 산식(v1) 대비 비교 시 산식 변경분 감안</span>
         </div>
       </div>
 
@@ -916,7 +942,7 @@
       </div>
     </header>
 
-    <!-- Split Sub-Score Strip (Core 5 vs Other 19) -->
+    <!-- Split Sub-Score Strip (Core 5(70%) vs Other 18(30%) + 유동성·금리 압박 / 신용·시스템 위험 소카드) -->
     <section class="split-strip" aria-live="polite">
       <div class="split-card red" id="splitCoreCard">
         <div>
@@ -927,10 +953,24 @@
       </div>
       <div class="split-card yellow" id="splitOtherCard">
         <div>
-          <div class="split-label">실물·증시·기타 반응 (19개)</div>
-          <div class="split-sub">원자재 · 주가지수 · 물가 · 역레포 등 나머지</div>
+          <div class="split-label">실물·증시·기타 반응 (18개 · 구리 표시용 제외)</div>
+          <div class="split-sub">원자재 · 주가지수 · 물가 · 역레포 등 나머지 (균등 0.30/18)</div>
         </div>
         <div class="split-val yellow" id="splitOtherVal">이전 --.- → 현재 --.- <span class="split-delta" id="splitOtherDelta">--</span></div>
+      </div>
+      <div class="split-card red" id="splitStressCard">
+        <div>
+          <div class="split-label">유동성·금리 압박 점수 (6개 평균)</div>
+          <div class="split-sub">US10Y · 실질금리 · DXY · 순유동성 · WTI · 기준금리 — 낮을수록 압박 큼</div>
+        </div>
+        <div class="split-val red" id="splitStressVal">이전 --.- → 현재 --.- <span class="split-delta" id="splitStressDelta">--</span></div>
+      </div>
+      <div class="split-card yellow" id="splitCreditCard">
+        <div>
+          <div class="split-label">신용·시스템 위험 점수 (2개 평균)</div>
+          <div class="split-sub">HY OAS · VIX — 60점대면 아직 시스템 위기는 아님</div>
+        </div>
+        <div class="split-val yellow" id="splitCreditVal">이전 --.- → 현재 --.- <span class="split-delta" id="splitCreditDelta">--</span></div>
       </div>
     </section>
 
@@ -948,6 +988,7 @@
       <div class="risk-header">
         <h2 class="risk-title" id="riskTitle">⚠️ 위험·경계 신호 감지 중...</h2>
         <span class="risk-count-badge" id="riskCountBadge">0건</span>
+        <span class="risk-asof" id="riskAsOf">기준일: 불러오는 중...</span>
       </div>
       <div class="risk-grid" id="riskGrid"></div>
     </section>
@@ -1031,7 +1072,7 @@
     <section class="visuals-grid">
       <div class="viz-card">
         <h3 class="viz-title">🌡️ 유동성 · 리스크 종합 온도계</h3>
-        <p class="viz-sub">신용(20%)·달러(15%)·순유동성(15%)·10Y(12%)·실질(8%) = 핵심 70% + 기타(19개) 30% · 낮을수록 긴축/경계</p>
+        <p class="viz-sub">신용(20%)·달러(15%)·순유동성(15%)·10Y(12%)·실질(8%) = 핵심 70% + 기타(18개, 구리는 표시용 제외) 30% · 낮을수록 긴축/경계</p>
         <div id="gaugeContainer" style="width:100%; display:flex; justify-content:center;"></div>
       </div>
       <div class="viz-card">
@@ -1046,19 +1087,19 @@
       <div class="summary-card">
         <h3>🏦 스탠리 드러켄밀러 핵심 체크포인트</h3>
         <ul class="summary-list">
-          <li><strong>연준(Fed)과 유동성 방향:</strong> 2026년 12월 기준금리 <strong>4.25%</strong>(목표 4.00~4.25%)로 2차 인상 국면입니다. 연준 자산(WALCL)은 소폭 늘었으나 재무부 통장(TGA) 증가가 순유동성을 눌러 부담이 이어집니다.</li>
-          <li><strong>장기금리·실질금리 부담:</strong> 미국 10년물 국채금리(<strong>5.04%</strong>)와 실질금리(<strong>2.86%</strong>)가 높아 성장주·자산가격 할인율 부담이 큽니다.</li>
-          <li><strong>물가(Core PCE · CPI) 진정 여부:</strong> 근원 PCE <strong>3.4%</strong>, 근원 CPI <strong>2.9%</strong>로 연준 목표(2%)를 크게 웃돌아 물가 둔화 확인이 우선입니다.</li>
+          <li><strong>연준(Fed)과 유동성 방향:</strong> 기준금리 <strong><span class="cp-val" id="cpFedRate">-</span></strong> 수준입니다. 연준 자산(WALCL <strong><span class="cp-val" id="cpWalcl">-</span>십억$</strong>)에서 재무부 통장(TGA <strong><span class="cp-val" id="cpTgaShort">-</span>십억$</strong>)을 뺀 순유동성은 <strong><span class="cp-val" id="cpNetLiq">-</span>조$</strong>(<span class="cp-val" id="cpNetLiqSignal">-</span>)입니다.</li>
+          <li><strong>장기금리·실질금리 부담:</strong> 미국 10년물 국채금리(<strong><span class="cp-val" id="cpUs10y">-</span></strong>)와 실질금리(<strong><span class="cp-val" id="cpRealYield">-</span></strong>)가 높을수록 성장주·자산가격 할인율 부담이 커집니다.</li>
+          <li><strong>물가(Core PCE · CPI) 진정 여부:</strong> 근원 PCE <strong><span class="cp-val" id="cpCorePce">-</span></strong>, 근원 CPI <strong><span class="cp-val" id="cpCoreCpi">-</span></strong> — 연준 목표(2%)에 가까워지는지가 금리 인하의 전제 조건입니다.</li>
           <li><strong>실전 원칙:</strong> “유동성이 좋아질 때 주도주에 집중하고, 금리·물가·크레딧이 나빠지면 빠르게 방어한다.”</li>
         </ul>
       </div>
       <div class="summary-card">
         <h3>📈 범송공자 장우진(금시공) 핵심 체크포인트</h3>
         <ul class="summary-list">
-          <li><strong>3고(고금리·고환율·고유가) 점검:</strong> 유가(WTI <strong>$80.53</strong>), 달러 인덱스(<strong>106.42</strong>), 장기금리(<strong>5.04%</strong>)가 여전히 높아 ‘3저 호황’ 전환 전까지는 신중한 접근이 유리합니다.</li>
-          <li><strong>1분기 유동성 보릿고개 경계:</strong> 재무부 통장(<strong>TGA $900.4B</strong>) 확충과 연초 예산안·신용등급 이슈로 시중 돈이 마르는 구간을 주의 깊게 봅니다.</li>
-          <li><strong>신용위기(HY OAS) 모니터링:</strong> 하이일드 스프레드(<strong>3.55%</strong>)는 12월 중순 고점(3.91%) 대비 소폭 진정됐으나 부도 위험 지표가 다시 뛰는지 상시 확인해야 합니다.</li>
-          <li><strong>대응 기준:</strong> 코스피(<strong>5,218.50</strong>) 반등 시 무리한 레버리지는 줄이고, 저항(5,500~5,600)과 지지(4,600~4,800)를 나누어 분할 대응합니다.</li>
+          <li><strong>3고(고금리·고환율·고유가) 점검:</strong> 유가(WTI <strong>$<span class="cp-val" id="cpWti">-</span></strong>), 달러 인덱스(<strong><span class="cp-val" id="cpDxy">-</span></strong>), 장기금리(<strong><span class="cp-val" id="cpUs10yJang">-</span></strong>)가 여전히 높은 구간인지 확인합니다. ‘3저 호황’ 전환 전까지는 신중한 접근이 유리합니다.</li>
+          <li><strong>1분기 유동성 보릿고개 경계:</strong> 재무부 통장(TGA <strong>$<span class="cp-val" id="cpTgaB">-</span>B</strong>)이 불어날수록 시중 돈이 마르므로, 연초 예산안·신용등급 이슈와 함께 주의 깊게 봅니다.</li>
+          <li><strong>신용위기(HY OAS) 모니터링:</strong> 하이일드 스프레드(<strong><span class="cp-val" id="cpHyOas">-</span></strong>)가 경계선(4.00%)을 넘는지, 부도 위험 지표가 다시 뛰는지 상시 확인해야 합니다.</li>
+          <li><strong>대응 기준:</strong> 코스피(<strong><span class="cp-val" id="cpKospi">-</span></strong>)는 저항(5,500~5,600)과 지지(4,600~4,800)를 나누어 분할 대응합니다.</li>
         </ul>
       </div>
     </section>
@@ -1109,11 +1150,11 @@
           asOf: "2026-12-09 FOMC (상단)",
           dirHint: "낮을수록 완화(유리)",
           evalType: "threshold_low",
-          goodMax: 3.25,
-          neutralMax: 4.25,
-          riskRule: "경계 기준 4.25% 초과 (현재 재인상 국면)",
+          goodMax: 3.10,
+          neutralMax: 4.00,
+          riskRule: "경계 기준 4.00% 초과 (3.10% 이하 완화 · 5.08% 부근 0점)",
           riskShort: "미국 중앙은행이 금리를 다시 올리며 시중 돈줄을 조이고 있어요.",
-          why: "12월 2차 인상(4.00~4.25%)으로 긴축 재개. 드러켄밀러는 '연준과 싸우지 마라'를 최우선 원칙으로 강조합니다.",
+          why: "연준은 '돈의 가격'을 정하는 곳. 기준금리가 높거나 다시 오르면 시중 유동성이 조여들어 위험자산에 역풍이 됩니다(드러켄밀러: '연준과 싸우지 마라').",
           url: "https://www.federalreserve.gov/releases/h15/",
           urlLabel: "연준 H.15",
           yahoo: null
@@ -1156,7 +1197,7 @@
           evalType: "trend_high",
           riskRule: "직전 대비 -0.8% 이상 감소 시 경계",
           riskShort: "연준이 보유 자산을 줄이며 유동성을 회수하는 흐름이에요.",
-          why: "최근 1주간 +84억 달러 증가했으나, 재무부 통장 증가분(+507억 달러)을 상쇄하기엔 부족합니다.",
+          why: "연준 총자산이 늘어도 재무부 통장(TGA)이 더 빠르게 커지면 순유동성은 줄어듭니다.",
           url: "https://fred.stlouisfed.org/series/WALCL",
           urlLabel: "FRED",
           yahoo: null
@@ -1177,7 +1218,7 @@
           evalType: "rrp",
           riskRule: "경계 기준 10십억$(100억$) 미만",
           riskShort: "시장 충격을 받아줄 비상 여윳돈 쿠션이 거의 바닥났어요.",
-          why: "사실상 바닥권(10억 달러 미만)이어서 앞으로 재무부 국채 발행 시 충격을 흡수할 쿠션이 얇습니다.",
+          why: "역레포 잔고는 시장 충격을 흡수할 비상 여윳돈 쿠션입니다. 10십억$(100억$) 미만이면 사실상 바닥권으로 봅니다.",
           url: "https://fred.stlouisfed.org/series/RRPONTSYD",
           urlLabel: "FRED",
           yahoo: null
@@ -1198,7 +1239,7 @@
           evalType: "trend_high",
           riskRule: "직전 대비 -0.8% 이상 감소 시 경계",
           riskShort: "시중 전체 통화량이 줄어 자산가격 지지력이 약해졌어요.",
-          why: "11월 사상 최고치를 경신하며 전월 대비 +0.39% 늘어나 중기 유동성 저수지는 견고합니다.",
+          why: "시중 전체 통화량(현금·예금·MMF)의 저수지. 전월 대비 완만히 늘면 중기 유동성이 견고하다는 뜻입니다.",
           url: "https://fred.stlouisfed.org/series/M2SL",
           urlLabel: "FRED",
           yahoo: null
@@ -1217,11 +1258,11 @@
           asOf: "2026-12-24 미 재무부",
           dirHint: "낮을수록 완화(유리)",
           evalType: "threshold_low",
-          goodMax: 4.30,
-          neutralMax: 5.20,
-          riskRule: "경계 기준 5.20% 초과 (5.2%↑ 빨강 · 6.3% 부근 0점)",
+          goodMax: 4.00,
+          neutralMax: 4.75,
+          riskRule: "경계 기준 4.75% 초과 (4.75%↑ 빨강 · 5.65% 부근 0점)",
           riskShort: "장기 이자가 너무 높아 대출과 기술주 가격에 큰 부담이에요.",
-          why: "5% 선 위(5.2%)에서 채권 시장 부담이 이어집니다. 5.2% 아래로 내려오면 주식 숨통이 트이고, 5.5%↑는 심각 구간으로 봅니다.",
+          why: "장기금리는 대출·주식 할인율의 기준. 4.75%를 넘으면 경계(빨강) 구간이고, 5.5% 이상은 심각 구간으로 봅니다.",
           url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView",
           urlLabel: "미 재무부",
           yahoo: "^TNX"
@@ -1244,7 +1285,7 @@
           neutralMax: 4.30,
           riskRule: "경계 기준 4.30% 초과",
           riskShort: "시장이 앞으로 금리가 더 오르거나 높게 유지될 걸로 보고 있어요.",
-          why: "연준의 2027년 추가 인상 우려를 반영해 4.8%대 높은 수준에 머물러 있습니다.",
+          why: "연준의 추가 인상 우려가 반영될수록 2년물이 먼저 오릅니다. 4.30% 초과는 경계, 3.50% 이하는 완화 신호입니다.",
           url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView",
           urlLabel: "미 재무부",
           yahoo: null
@@ -1263,11 +1304,11 @@
           asOf: "2026-12-24 미 재무부",
           dirHint: "낮을수록 완화(유리)",
           evalType: "threshold_low",
-          goodMax: 4.50,
-          neutralMax: 5.50,
-          riskRule: "경계 기준 5.50% 초과 (6.7% 부근 0점)",
+          goodMax: 4.20,
+          neutralMax: 5.05,
+          riskRule: "경계 기준 5.05% 초과 (6.07% 부근 0점)",
           riskShort: "장기 채권 시장이 미국의 빚과 물가 상승을 강하게 경계 중이에요.",
-          why: "장기 채권 자경단 압박을 상징하는 수치. 5.4%대는 재정적자 우려가 짙다는 신호입니다.",
+          why: "장기 채권 자경단의 미국 재정적자·물가 경계 강도를 보여줍니다. 5.05%를 넘으면 경계(빨강) 구간입니다.",
           url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView",
           urlLabel: "미 재무부",
           yahoo: "^TYX"
@@ -1308,11 +1349,11 @@
           asOf: "2026-12-22 FRED TIPS",
           dirHint: "낮을수록 완화(유리)",
           evalType: "threshold_low",
-          goodMax: 1.80,
-          neutralMax: 2.50,
-          riskRule: "경계 기준 2.50% 초과 (3.3% 부근 0점)",
+          goodMax: 1.50,
+          neutralMax: 2.30,
+          riskRule: "경계 기준 2.30% 초과 (3.26% 부근 0점)",
           riskShort: "물가를 빼고도 안전한 국채 이자가 높아 주식·금 매력이 눌려요.",
-          why: "무위험으로 연 2.86%의 실질 수익을 주는 환경은 주식·금 등 위험자산에 큰 부담입니다.",
+          why: "물가를 빼고도 안전하게 얻는 '진짜 이자'. 실질금리가 높을수록 주식·금 같은 위험자산의 기회비용이 커집니다.",
           url: "https://fred.stlouisfed.org/series/DFII10",
           urlLabel: "FRED TIPS",
           yahoo: null
@@ -1331,11 +1372,11 @@
           asOf: "2026-11 월간",
           dirHint: "낮을수록(2% 근접) 유리",
           evalType: "threshold_low",
-          goodMax: 2.5,
-          neutralMax: 3.3,
-          riskRule: "경계 기준 3.30% 초과 (목표치 2% · 4.3% 부근 0점)",
+          goodMax: 2.3,
+          neutralMax: 3.1,
+          riskRule: "경계 기준 3.10% 초과 (목표치 2% · 4.06% 부근 0점)",
           riskShort: "연준이 가장 보는 물가가 목표(2%)보다 훨씬 높아 금리를 내리기 어려워요.",
-          why: "헤드라인 PCE는 3.8%, 근원 PCE는 3.4%로 목표치(2%)보다 높아 금리 인상의 핵심 근거입니다.",
+          why: "연준이 가장 중시하는 물가(목표 2%). 목표를 웃도는 상태가 이어지면 금리를 내리기 어려워집니다.",
           url: "https://tradingeconomics.com/united-states/core-pce-price-index-annual-change",
           urlLabel: "TradingEco",
           yahoo: null
@@ -1346,7 +1387,7 @@
           source: "공통",
           nameKo: "근원 소비자물가지수",
           en: "Core CPI YoY",
-          easyDesc: "변동 큰 음식·기름값을 뺀 장바구니 체감 물가 상승률 (헤드라인 3.7%)",
+          easyDesc: "변동 큰 음식·기름값을 뺀 장바구니 체감 물가 상승률 (헤드라인 CPI는 에너지·식료품 포함)",
           value: 2.9,
           prev: 2.6,
           unit: "%",
@@ -1354,11 +1395,11 @@
           asOf: "2026-11 월간 (BLS)",
           dirHint: "낮을수록(2% 근접) 유리",
           evalType: "threshold_low",
-          goodMax: 2.4,
-          neutralMax: 3.1,
-          riskRule: "경계 기준 3.10% 초과 (3.9% 부근 0점)",
+          goodMax: 2.3,
+          neutralMax: 2.9,
+          riskRule: "경계 기준 2.90% 초과 (2.9%는 중립 최하단 40점 · 3.62% 부근 0점)",
           riskShort: "장바구니 근원 물가가 다시 오르며 인플레이션 불씨가 남았어요.",
-          why: "5개월 만에 최고치(2.9%)로 올라 물가가 다시 끈적해졌음을 보여줍니다.",
+          why: "2.9%는 중립 최하단(정확히 40점)이고 이를 넘으면 경계(빨강)로 바뀝니다. 물가가 다시 끈적해졌는지를 보여줍니다.",
           url: "https://tradingeconomics.com/united-states/core-inflation-rate",
           urlLabel: "TradingEco",
           yahoo: null
@@ -1383,7 +1424,7 @@
           neutralMax: 850,
           riskRule: "경계 기준 850십억$(8,500억$) 초과",
           riskShort: "미국 정부가 통장에 돈을 쌓아두면서 시중 자금을 흡수 중이에요.",
-          why: "장우진 대표가 지목한 '1분기 유동성 보릿고개' 핵심 변수. 9,000억 달러 돌파로 시중 자금 흡수 중입니다.",
+          why: "장우진 대표가 지목한 '1분기 유동성 보릿고개' 핵심 변수. 통장 잔고가 불어날수록 시중 자금이 흡수됩니다(850십억$ 초과 시 경계).",
           url: "https://fred.stlouisfed.org/series/WTREGEN",
           urlLabel: "FRED TGA",
           yahoo: null
@@ -1406,7 +1447,7 @@
           neutralMax: 104.5,
           riskRule: "경계 기준 104.5pt 초과",
           riskShort: "달러가 너무 강해서 한국 등 신흥국 증시에서 돈이 빠져나가기 쉬워요.",
-          why: "‘3고’ 중 고환율·강달러 압력. 106대 유지 시 신흥국·한국 증시 외국인 수급에 부담입니다.",
+          why: "‘3고’ 중 고환율·강달러 압력. 104.5를 넘으면 신흥국·한국 증시 외국인 수급에 부담이 됩니다.",
           url: "https://www.investing.com/indices/usdollar",
           urlLabel: "Investing",
           yahoo: "DX-Y.NYB"
@@ -1429,7 +1470,7 @@
           neutralMax: 1370,
           riskRule: "경계 기준 1,370원 초과",
           riskShort: "원화 가치가 크게 떨어져 외국인 매도와 수입물가 부담이 커졌어요.",
-          why: "1,330원대 중반으로 안정적이나 강달러(DXY 106대) 환경에서 상방 변동성을 함께 점검해야 합니다.",
+          why: "1,370원 초과 시 경계. 강달러 환경에서는 환율의 상방 변동성도 함께 점검합니다.",
           url: "https://finance.yahoo.com/quote/KRW%3DX/",
           urlLabel: "Yahoo",
           yahoo: "KRW=X"
@@ -1452,7 +1493,7 @@
           neutralMax: 4.00,
           riskRule: "경계 기준 4.00% 초과",
           riskShort: "신용 낮은 회사들의 부도 위험이 커지며 신용위기 경보가 켜졌어요.",
-          why: "장우진 대표가 가장 경계하는 신용위기 바로미터. 12월 중순(3.91%) 고점 후 소폭 진정 중입니다.",
+          why: "장우진 대표가 가장 경계하는 신용위기 바로미터. 4.00% 초과 시 경계이며, 절대 수준보다 갑자기 치솟는지가 핵심입니다.",
           url: "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
           urlLabel: "FRED",
           yahoo: null
@@ -1475,7 +1516,7 @@
           neutralMax: 85,
           riskRule: "경계 기준 $85/bbl 초과",
           riskShort: "기름값이 너무 비싸 물가와 금리를 다시 자극하고 있어요.",
-          why: "‘3고’ 중 고유가 축. 지정학 리스크와 공급 여유가 $80선에서 맞서고 있습니다.",
+          why: "‘3고’ 중 고유가 축. 85달러를 넘으면 물가와 금리를 다시 자극합니다.",
           url: "https://tradingeconomics.com/commodity/crude-oil",
           urlLabel: "TradingEco",
           yahoo: "CL=F"
@@ -1498,7 +1539,7 @@
           neutralMax: 23.0,
           riskRule: "경계 기준 23pt 초과",
           riskShort: "시장 참여자들의 불안과 변동성이 크게 치솟았어요.",
-          why: "11월 고점(35.89)에서 크게 낮아져 단기 투자심리는 비교적 안정되어 있습니다.",
+          why: "16.5 이하는 평온, 23 초과는 경계, 30 이상은 공포 구간입니다. 시장의 단기 불안 온도계입니다.",
           url: "https://fred.stlouisfed.org/series/VIXCLS",
           urlLabel: "FRED VIX",
           yahoo: "^VIX"
@@ -1517,9 +1558,10 @@
           asOf: "2026-12-28 COMEX",
           dirHint: "높을수록(경기 기대↑) 유리",
           evalType: "trend_high",
-          riskRule: "직전 대비 -0.8% 이상 하락 시 경계",
+          displayOnly: true,
+          riskRule: "표시용(점수 제외) · 참고 기준 직전 대비 -0.8% 이상 하락 시 경계",
           riskShort: "실물 경기에 민감한 구리 가격이 꺾이며 수요 둔화 신호가 나왔어요.",
-          why: "구리/금 비율 계산의 분자. 최근 3개월 약세(-19.7%) 이후 바닥 다지기 중입니다.",
+          why: "구리/금 비율 계산의 분자. 점수에는 구리/금 비율(cu_au)만 반영하고, 구리 가격 자체는 참고용으로만 표시합니다.",
           url: "https://www.investing.com/commodities/copper",
           urlLabel: "Investing",
           yahoo: "HG=F"
@@ -1540,7 +1582,7 @@
           evalType: "trend_neutral",
           riskRule: "중립 기준 지표 (구리/금 비율로 해석)",
           riskShort: "안전자산 선호가 강해지는지 구리/금 비율과 함께 살펴봅니다.",
-          why: "구리/금 비율 계산의 분모. 실질금리 부담으로 최근 단기 조정을 받고 있습니다.",
+          why: "구리/금 비율 계산의 분모. 안전자산 선호가 강해질수록 금이 먼저 오릅니다.",
           url: "https://finance.yahoo.com/quote/GC%3DF/",
           urlLabel: "Yahoo",
           yahoo: "GC=F"
@@ -1562,7 +1604,7 @@
           computed: true,
           riskRule: "직전 대비 -0.8% 이상 하락 시 경계",
           riskShort: "경기 기대감보다 안전자산 선호가 더 강해졌어요.",
-          why: "구리와 금이 동반 조정 중이어서 뚜렷한 방향성보다는 중립 탐색 구간입니다.",
+          why: "경기 기대(구리) ÷ 안전자산 선호(금). 하루 ±5% 이상 급등락은 관세·공급 충격일 수 있어 충격 보정(최대 65점 상한)을 적용합니다.",
           url: "https://www.investing.com/commodities/copper",
           urlLabel: "Investing",
           yahoo: null
@@ -1583,7 +1625,7 @@
           evalType: "equity_trend",
           riskRule: "직전 대비 -2.5% 이상 급락 시 경계",
           riskShort: "미국 대표 지수가 크게 흔들리며 위험 회피 심리가 번졌어요.",
-          why: "연말 차익실현(-0.16%)에도 강한 고점권 추세를 유지 중입니다.",
+          why: "직전 대비 -2.5% 이상 급락하면 경계. 추세 유지·상승이면 위험선호가 이어지는 신호입니다.",
           url: "https://finance.yahoo.com/quote/%5EGSPC/",
           urlLabel: "Yahoo",
           yahoo: "^GSPC"
@@ -1604,7 +1646,7 @@
           evalType: "equity_trend",
           riskRule: "직전 대비 -2.5% 이상 급락 시 경계",
           riskShort: "기술·성장주 지수가 크게 밀리며 금리 부담이 커졌어요.",
-          why: "25,000선에 안착. 반도체 수출규제 노이즈에도 AI 리더십은 유효합니다.",
+          why: "기술·성장주 중심 지수. 금리 변화에 가장 민감하며 직전 대비 -2.5% 이상 급락 시 경계입니다.",
           url: "https://finance.yahoo.com/quote/%5EIXIC/",
           urlLabel: "Yahoo",
           yahoo: "^IXIC"
@@ -1625,7 +1667,7 @@
           evalType: "kospi",
           riskRule: "경계 기준 4,800pt 미만(지지선 이탈)",
           riskShort: "코스피가 주요 지지선(4,800) 아래로 내려가 방어가 필요해요.",
-          why: "반등 중이나 1분기 유동성 보릿고개를 앞두고 저항대 분할 대응이 권장됩니다.",
+          why: "장우진 제시 저항 5,500~5,600 / 지지 4,600~4,800. 지지선 방어 여부와 1분기 유동성 보릿고개를 함께 봅니다.",
           url: "https://finance.yahoo.com/quote/%5EKS11/",
           urlLabel: "Yahoo",
           yahoo: "^KS11"
@@ -1798,14 +1840,14 @@
               return {
                 level: "yellow",
                 label: "급등(관세/공급 충격 주의)",
-                tip: "전일 대비 +" + pctSig.toFixed(1) + "% 급등 — 하루 ±5% 이상 급등락은 관세·공급 충격일 수 있어 추세 신호로 단정하지 않고 과열 보정(중립 부근, 최대 75점 상한)을 적용합니다."
+                tip: "전일 대비 +" + pctSig.toFixed(1) + "% 급등 — 하루 ±5% 이상 급등락은 관세·공급 충격일 수 있어 추세 신호로 단정하지 않고 과열 보정(최대 65점 상한, clamp(55 + pct×0.8, 45, 65))을 적용합니다."
               };
             }
             if (pctSig <= -5) {
               return {
                 level: "yellow",
                 label: "급락(충격 관찰)",
-                tip: "전일 대비 " + pctSig.toFixed(1) + "% 급락 — 하루 ±5% 이상 급등락은 관세·공급 충격일 수 있어 추세 신호로 단정하지 않고 과열 보정(중립 부근, 최소 40점)을 적용합니다."
+                tip: "전일 대비 " + pctSig.toFixed(1) + "% 급락 — 하루 ±5% 이상 급등락은 관세·공급 충격일 수 있어 추세 신호로 단정하지 않고 과열 보정(최소 45점, clamp(55 + pct×0.8, 45, 65))을 적용합니다."
               };
             }
             if (v > p * 1.002) return { level: "green", label: "유리/완화" };
@@ -1857,7 +1899,7 @@
         return c;
       }
 
-      // 핵심 5개 가중치 합계 0.70 (나머지 19개는 0.30 균등 = 각 0.30/19)
+      // 핵심 5개 가중치 합계 0.70 (나머지 점수 반영 18개는 0.30 균등 = 각 0.30/18, 구리(copper)는 표시용으로 제외)
       // us10y + real_yield = 0.12 + 0.08 = 0.20 으로 금리 쌍둥이 비중을 제한
       var CORE_WEIGHTS = {
         hy_oas: 0.20,
@@ -1881,6 +1923,16 @@
         if (!isCoreItem(id)) return "";
         var wPct = Math.round(coreWeight(id) * 100);
         return ' <span class="core-badge" title="핵심 70% 그룹 내 가중치 ' + wPct + '%">핵심 ' + wPct + '%</span>';
+      }
+
+      // 표시용(점수 계산 제외) 항목: 구리 가격은 구리/금 비율(cu_au)과 같은 신호라 점수에는 넣지 않고 표시만 한다.
+      function isDisplayOnly(item) {
+        return !!(item && item.displayOnly);
+      }
+
+      function displayBadgeHtml(item) {
+        if (!isDisplayOnly(item)) return "";
+        return ' <span class="display-badge" title="표시용(점수 계산 제외) — 구리 가격과 같은 신호를 구리/금 비율(cu_au)로만 점수에 반영합니다.">표시용(중복 제외)</span>';
       }
 
       function clamp(num, minVal, maxVal) {
@@ -1931,8 +1983,8 @@
             var baseH = (isFinite(r) && Math.abs(r) > 1e-9) ? r : v;
             var pctH = ((v - baseH) / Math.abs(baseH)) * 100;
             if (Math.abs(pctH) >= 5) {
-              // 하루 ±5% 이상 급등락은 관세·공급 충격 가능성 → 추세 점수 폭주 대신 완만한 과열 보정(최대 75점 상한)
-              return clamp(55 + pctH * 1.5, 40, 75);
+              // 하루 ±5% 이상 급등락은 관세·공급 충격 가능성 → 추세 점수 폭주 대신 과열 보정(상한 65점 · 하한 45점)
+              return clamp(55 + pctH * 0.8, 45, 65);
             }
             return clamp(55 + pctH * 25, 0, 100);
           }
@@ -1985,13 +2037,15 @@
       function computeRegimeScore(list, usePrev) {
         if (!list.length) return 50;
         var core = list.filter(function (i) { return isCoreItem(i.id); });
-        var other = list.filter(function (i) { return !isCoreItem(i.id); });
+        // 표시용(구리)은 점수 계산에서 제외하고, 나머지 18개에 0.30을 균등 배분
+        var other = list.filter(function (i) { return !isCoreItem(i.id) && !isDisplayOnly(i); });
         if (core.length && other.length) {
           var coreAvg = computeCoreWeightedAvg(core, usePrev);
           var otherAvg = other.reduce(function (s, i) { return s + subScoreOf(i, usePrev); }, 0) / other.length;
           return Math.round((coreAvg * CORE_WEIGHT_TOTAL + otherAvg * OTHER_WEIGHT_TOTAL) * 10) / 10;
         }
         if (core.length) return Math.round(computeCoreWeightedAvg(core, usePrev) * 10) / 10;
+        if (!other.length) return 50;
         var sum = other.reduce(function (s, i) { return s + subScoreOf(i, usePrev); }, 0);
         return Math.round((sum / other.length) * 10) / 10;
       }
@@ -2078,10 +2132,14 @@
         var dot = sig.level === "green" ? "🟢" : sig.level === "red" ? "🔴" : "🟡";
         var rowCls = sig.level === "red" ? ' class="row-red"' : "";
 
+        var scoreMiniHtml = isDisplayOnly(item)
+          ? '<span class="score-mini" title="점수 계산에서 제외 — 같은 구리 가격 신호는 구리/금 비율(cu_au)로만 반영합니다.">표시용(중복 제외)</span>'
+          : '<span class="score-mini">세부 점수 ' + evalSubScore(item, item.value, item.prev).toFixed(1) + '점' + (isCoreItem(item.id) ? ' (핵심 70% 그룹 · 가중치 ' + Math.round(coreWeight(item.id) * 100) + '%)' : '') + '</span>';
+
         return '' +
           '<tr' + rowCls + '>' +
             '<td>' +
-              '<div class="ind-name">' + escapeHtml(item.nameKo) + ' <span class="ind-en">' + escapeHtml(item.en) + '</span>' + coreBadgeHtml(item.id) + '</div>' +
+              '<div class="ind-name">' + escapeHtml(item.nameKo) + ' <span class="ind-en">' + escapeHtml(item.en) + '</span>' + coreBadgeHtml(item.id) + displayBadgeHtml(item) + '</div>' +
               '<div class="ind-easy">' + escapeHtml(item.easyDesc) + '</div>' +
             '</td>' +
             '<td><span class="' + sourceBadgeClass(item.source) + '">' + escapeHtml(item.source) + '</span></td>' +
@@ -2097,7 +2155,7 @@
             '<td>' +
               '<div class="signal-box">' +
                 '<span class="regime-pill ' + pillCls + '"' + (sig.tip ? ' title="' + escapeHtml(sig.tip) + '"' : '') + '>' + dot + ' ' + escapeHtml(sig.label) + '</span>' +
-                '<span class="score-mini">세부 점수 ' + evalSubScore(item, item.value, item.prev).toFixed(1) + '점' + (isCoreItem(item.id) ? ' (핵심 70% 그룹 · 가중치 ' + Math.round(coreWeight(item.id) * 100) + '%)' : '') + '</span>' +
+                scoreMiniHtml +
                 (sig.tip ? '<span class="shock-chip" title="' + escapeHtml(sig.tip) + '">⚠️ 충격 보정</span>' : '') +
                 (isWorsenedInRed(item) ? '<span class="worsen-chip">⚠️ 빨간불 내 추가 악화</span>' : '') +
                 '<span class="dir-hint">' + escapeHtml(item.dirHint) + '</span>' +
@@ -2217,7 +2275,8 @@
 
       function renderSplitScores(mainDelta) {
         var coreItems = state.items.filter(function (i) { return isCoreItem(i.id); });
-        var otherItems = state.items.filter(function (i) { return !isCoreItem(i.id); });
+        // 기타 30% 그룹: 표시용(구리) 제외하고 18개 균등
+        var otherItems = state.items.filter(function (i) { return !isCoreItem(i.id) && !isDisplayOnly(i); });
 
         var corePrev = Math.round(computeCoreWeightedAvg(coreItems, true) * 10) / 10;
         var coreCur = Math.round(computeCoreWeightedAvg(coreItems, false) * 10) / 10;
@@ -2242,6 +2301,44 @@
 
         applySplit("splitCoreCard", "splitCoreVal", corePrev, coreCur, coreDelta);
         applySplit("splitOtherCard", "splitOtherVal", otherPrev, otherCur, otherDelta);
+
+        // 추가 소카드 2종: 유동성·금리 압박 점수(6개 평균) / 신용·시스템 위험 점수(2개 평균)
+        var STRESS_IDS = ["us10y", "real_yield", "dxy", "net_liq", "wti", "fed_rate"];
+        var CREDIT_IDS = ["hy_oas", "vix"];
+        function avgByIds(ids, usePrev) {
+          var arr = ids.map(getItem).filter(function (x) { return !!x; });
+          if (!arr.length) return 50;
+          var sum = 0;
+          arr.forEach(function (i) { sum += evalSubScore(i, usePrev ? i.prev : i.value, i.prev); });
+          return Math.round((sum / arr.length) * 10) / 10;
+        }
+        var stressPrev = avgByIds(STRESS_IDS, true);
+        var stressCur = avgByIds(STRESS_IDS, false);
+        var creditPrev = avgByIds(CREDIT_IDS, true);
+        var creditCur = avgByIds(CREDIT_IDS, false);
+
+        function applyStress(cardId, valId, prevS, curS, kind) {
+          var cls = curS < 45 ? "red" : curS < 65 ? "yellow" : "green";
+          var card = document.getElementById(cardId);
+          var valEl = document.getElementById(valId);
+          card.className = "split-card " + cls;
+          valEl.className = "split-val " + cls;
+          var d = Math.round((curS - prevS) * 10) / 10;
+          var dCls = d < 0 ? "down" : d > 0 ? "up" : "";
+          var dText = d < 0 ? "▼ " + d.toFixed(1) + "점" : d > 0 ? "▲ +" + d.toFixed(1) + "점" : "― 0.0점";
+          var chip;
+          if (kind === "stress") {
+            chip = curS < 45 ? "🔴 압박 강함" : curS < 65 ? "🟡 압박 보통" : "🟢 압박 낮음";
+          } else {
+            chip = curS < 45 ? "🔴 시스템 위험 경계" : curS < 65 ? "🟡 아직 시스템 위기 아님" : "🟢 신용 안정";
+          }
+          valEl.innerHTML =
+            "이전 " + prevS.toFixed(1) + " → 현재 " + curS.toFixed(1) +
+            ' <span class="split-delta ' + dCls + '">' + dText + '</span>' +
+            ' <span class="split-delta">' + chip + '</span>';
+        }
+        applyStress("splitStressCard", "splitStressVal", stressPrev, stressCur, "stress");
+        applyStress("splitCreditCard", "splitCreditVal", creditPrev, creditCur, "credit");
 
         var banner = document.getElementById("illusionBanner");
         if (coreDelta < 0 && otherDelta > 0) {
@@ -2315,6 +2412,19 @@
         document.getElementById("lastUpdatedText").textContent =
           "데이터 기준일: " + state.lastUpdated + " · 읽기 전용 · 쉬운 한글 설명";
 
+        // 첫 화면 위험 카드 영역에도 기준일 한 줄 표시
+        var riskAsOfEl = document.getElementById("riskAsOf");
+        if (riskAsOfEl) riskAsOfEl.textContent = "기준일: " + state.lastUpdated;
+
+        // 산식 버전 표시 (v1 대비 변경분 감안 안내 포함)
+        var fvEl = document.getElementById("formulaVersion");
+        if (fvEl) {
+          fvEl.textContent = "산식 v2 (2027-01-01) · 구리 단일화 · 경계 눈금 재조정 · v1 원본 34.1 / 1차 43.5 → v2 " + score.toFixed(1) + " · 구 산식(v1) 대비 비교 시 산식 변경분 감안";
+        }
+
+        // 하단 핵심 체크포인트 카드의 고정 수치를 현재 값으로 동적 주입
+        updateCheckpointNumbers();
+
         var allChip = document.querySelector('#filterBar [data-filter="all"]');
         if (allChip) allChip.textContent = "전체 (" + state.items.length + ")";
         var redChip = document.querySelector('#filterBar [data-filter="red"]');
@@ -2324,6 +2434,40 @@
         renderKpis();
         renderGauge(score, meta);
         renderDistribution(allCounts, druckCounts, jangCounts);
+      }
+
+      function updateCheckpointNumbers() {
+        function setText(id, text) {
+          var el = document.getElementById(id);
+          if (el) el.textContent = text;
+        }
+        function val(id) {
+          var i = getItem(id);
+          return i ? fmtNum(i.value, i.decimals) : "-";
+        }
+        function pct(id) {
+          var i = getItem(id);
+          return i ? fmtNum(i.value, i.decimals) + "%" : "-";
+        }
+        setText("cpFedRate", pct("fed_rate"));
+        setText("cpWalcl", val("walcl"));
+        setText("cpTgaShort", val("tga"));
+        setText("cpNetLiq", val("net_liq"));
+        var nl = getItem("net_liq");
+        if (nl) {
+          var s = evalSignal(nl);
+          setText("cpNetLiqSignal", (s.level === "green" ? "🟢 " : s.level === "red" ? "🔴 " : "🟡 ") + s.label);
+        }
+        setText("cpUs10y", pct("us10y"));
+        setText("cpUs10yJang", pct("us10y"));
+        setText("cpRealYield", pct("real_yield"));
+        setText("cpCorePce", pct("core_pce"));
+        setText("cpCoreCpi", pct("core_cpi"));
+        setText("cpWti", val("wti"));
+        setText("cpDxy", val("dxy"));
+        setText("cpTgaB", val("tga"));
+        setText("cpHyOas", pct("hy_oas"));
+        setText("cpKospi", val("kospi"));
       }
 
       function showNotice(htmlText, isSuccess) {
