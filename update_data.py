@@ -2,7 +2,8 @@
 """Update data.json using only Python standard library.
 
 Sources:
-- FRED public CSV (no API key required)
+- FRED public CSV with cosd= (last 24 months only, fast <5KB payload, no API key)
+  with curl fallback if urllib encounters timeout/TLS reset on GitHub runners.
 - Yahoo Finance v8 chart JSON
 If any individual indicator fails to fetch, the existing value in data.json is kept.
 """
@@ -14,6 +15,9 @@ import datetime as dt
 import io
 import json
 import os
+import shutil
+import subprocess
+import time
 import urllib.parse
 import urllib.request
 from typing import Dict, List, Optional, Tuple
@@ -24,7 +28,8 @@ USER_AGENT = (
     "AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/128.0.0.0 Safari/537.36"
 )
-TIMEOUT = 15
+TIMEOUT = 10
+FRED_LOOKBACK_DAYS = 760  # ~25 months for reliable YoY calculation
 
 # (item_id, fred_series_id, scale, decimals, mode)
 # mode: "latest" = latest level, "yoy" = percent change vs 12 observations ago
@@ -60,24 +65,75 @@ YAHOO_SERIES: List[Tuple[str, str, int]] = [
 ]
 
 
-def http_get_text(url: str) -> str:
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "application/json, text/csv, */*;q=0.8",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+def kst_now_str() -> str:
+    kst = dt.timezone(dt.timedelta(hours=9))
+    return dt.datetime.now(tz=kst).strftime("%Y-%m-%d %H:%M KST")
 
 
-def fetch_fred(series_id: str) -> List[Tuple[str, float]]:
-    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={urllib.parse.quote(series_id)}"
-    text = http_get_text(url)
+def fred_start_date() -> str:
+    start = dt.date.today() - dt.timedelta(days=FRED_LOOKBACK_DAYS)
+    return start.strftime("%Y-%m-%d")
+
+
+def http_get_text(url: str, accept: str = "application/json, text/csv, */*;q=0.8", use_curl_fallback: bool = True) -> str:
+    last_exc: Optional[Exception] = None
+
+    # Primary: urllib.request
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": accept,
+                "Accept-Language": "en-US,en;q=0.9",
+                "Connection": "close",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            return resp.read().decode("utf-8", errors="replace")
+    except Exception as exc:
+        last_exc = exc
+
+    # Fallback: curl (helps when Python urllib encounters TLS resets or slow handshakes on GitHub runners)
+    if use_curl_fallback and shutil.which("curl"):
+        try:
+            proc = subprocess.run(
+                [
+                    "curl",
+                    "-sSL",
+                    "--max-time",
+                    str(TIMEOUT),
+                    "--connect-timeout",
+                    "6",
+                    "-A",
+                    USER_AGENT,
+                    "-H",
+                    f"Accept: {accept}",
+                    url,
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=TIMEOUT + 4,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                return proc.stdout
+            raise RuntimeError(f"curl_rc_{proc.returncode}:{(proc.stderr or '').strip()[:40]}")
+        except Exception as exc:
+            last_exc = exc
+
+    if last_exc is not None:
+        raise last_exc
+    raise RuntimeError("http_get_failed")
+
+
+def parse_fred_csv(text: str) -> List[Tuple[str, float]]:
     rows: List[Tuple[str, float]] = []
     reader = csv.reader(io.StringIO(text))
-    next(reader, None)  # skip header
+    header = next(reader, None)
+    if not header or len(header) < 2:
+        raise ValueError("invalid_csv_header")
     for row in reader:
         if len(row) < 2:
             continue
@@ -91,10 +147,29 @@ def fetch_fred(series_id: str) -> List[Tuple[str, float]]:
     return rows
 
 
+def fetch_fred(series_id: str, cosd: str) -> List[Tuple[str, float]]:
+    params = urllib.parse.urlencode({"id": series_id, "cosd": cosd})
+    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?{params}"
+    last_exc: Optional[Exception] = None
+    for attempt in range(2):  # 1 retry
+        try:
+            text = http_get_text(url, accept="text/csv, */*;q=0.8", use_curl_fallback=True)
+            rows = parse_fred_csv(text)
+            if len(rows) >= 2:
+                return rows
+            raise ValueError("insufficient_rows")
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 0:
+                time.sleep(0.4)
+    assert last_exc is not None
+    raise last_exc
+
+
 def fetch_yahoo(symbol: str) -> Optional[Tuple[float, float, str]]:
     encoded = urllib.parse.quote(symbol, safe="")
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{encoded}?interval=1d&range=5d"
-    raw = http_get_text(url)
+    raw = http_get_text(url, accept="application/json, */*;q=0.8", use_curl_fallback=True)
     data = json.loads(raw)
     results = data.get("chart", {}).get("result") or []
     if not results:
@@ -115,11 +190,6 @@ def fetch_yahoo(symbol: str) -> Optional[Tuple[float, float, str]]:
     return float(price), float(prev), as_of
 
 
-def kst_now_str() -> str:
-    kst = dt.timezone(dt.timedelta(hours=9))
-    return dt.datetime.now(tz=kst).strftime("%Y-%m-%d %H:%M KST")
-
-
 def load_data() -> dict:
     with open(DATA_FILE, "r", encoding="utf-8") as f:
         return json.load(f)
@@ -131,6 +201,13 @@ def save_data(data: dict) -> None:
         f.write("\n")
 
 
+def short_err(exc: Exception) -> str:
+    msg = str(exc).strip().replace("\n", " ")
+    if len(msg) > 40:
+        msg = msg[:40]
+    return f"{exc.__class__.__name__}:{msg}" if msg else exc.__class__.__name__
+
+
 def main() -> int:
     data = load_data()
     items: List[dict] = data.get("items", [])
@@ -138,30 +215,30 @@ def main() -> int:
 
     updated_fred = 0
     updated_yahoo = 0
-    failed: List[str] = []
+    failed_fred: List[str] = []
+    failed_yahoo: List[str] = []
+    cosd = fred_start_date()
 
-    # 1. FRED public CSV
-    for item_id, series_id, scale, decimals, mode in FRED_SERIES:
+    # 1. FRED public CSV (filtered to last ~25 months)
+    for idx, (item_id, series_id, scale, decimals, mode) in enumerate(FRED_SERIES):
         item = item_map.get(item_id)
         if not item:
             continue
+        if idx > 0:
+            time.sleep(0.15)
         try:
-            rows = fetch_fred(series_id)
-            if len(rows) < 2:
-                raise ValueError("insufficient rows")
+            rows = fetch_fred(series_id, cosd)
             if mode == "yoy":
                 if len(rows) < 14:
-                    raise ValueError("insufficient rows for YoY")
+                    raise ValueError(f"yoy_rows_{len(rows)}")
                 cur_date, cur_idx = rows[-1]
                 _, ago_idx = rows[-13]
-                prev_date, prev_idx = rows[-2]
+                _, prev_idx = rows[-2]
                 _, prev_ago_idx = rows[-14]
                 if ago_idx == 0 or prev_ago_idx == 0:
-                    raise ValueError("zero denominator")
-                cur_val = round(((cur_idx / ago_idx) - 1.0) * 100.0, decimals)
-                prev_val = round(((prev_idx / prev_ago_idx) - 1.0) * 100.0, decimals)
-                item["value"] = cur_val
-                item["prev"] = prev_val
+                    raise ValueError("zero_denominator")
+                item["value"] = round(((cur_idx / ago_idx) - 1.0) * 100.0, decimals)
+                item["prev"] = round(((prev_idx / prev_ago_idx) - 1.0) * 100.0, decimals)
                 item["asOf"] = f"{cur_date[:7]} FRED ({series_id})"
             else:
                 cur_date, cur_raw = rows[-1]
@@ -171,7 +248,7 @@ def main() -> int:
                 item["asOf"] = f"{cur_date} FRED"
             updated_fred += 1
         except Exception as exc:
-            failed.append(f"FRED:{series_id}({exc.__class__.__name__})")
+            failed_fred.append(f"{series_id}({short_err(exc)})")
 
     # 2. Yahoo Finance v8 chart JSON
     for item_id, symbol, decimals in YAHOO_SERIES:
@@ -181,14 +258,14 @@ def main() -> int:
         try:
             res = fetch_yahoo(symbol)
             if not res:
-                raise ValueError("empty response")
+                raise ValueError("empty_response")
             price, prev, as_of = res
             item["value"] = round(price, decimals)
             item["prev"] = round(prev, decimals)
             item["asOf"] = f"{as_of} Yahoo"
             updated_yahoo += 1
         except Exception as exc:
-            failed.append(f"Yahoo:{symbol}({exc.__class__.__name__})")
+            failed_yahoo.append(f"{symbol}({short_err(exc)})")
 
     # 3. Recompute derived metrics
     walcl = item_map.get("walcl")
@@ -218,20 +295,28 @@ def main() -> int:
 
     total_updated = updated_fred + updated_yahoo
     now = kst_now_str()
+    diag_parts: List[str] = []
+    if failed_fred:
+        diag_parts.append("FRED실패: " + ", ".join(failed_fred[:3]) + (f" 외 {len(failed_fred) - 3}건" if len(failed_fred) > 3 else ""))
+    if failed_yahoo:
+        diag_parts.append("Yahoo실패: " + ", ".join(failed_yahoo[:3]) + (f" 외 {len(failed_yahoo) - 3}건" if len(failed_yahoo) > 3 else ""))
+    diag_suffix = (" | " + " / ".join(diag_parts)) if diag_parts else ""
+
     if total_updated > 0:
         data["lastUpdated"] = f"{now} (자동갱신 FRED {updated_fred}건 · Yahoo {updated_yahoo}건)"
         data["sourceNote"] = (
-            f"최근 실행: {now} | 성공 FRED {updated_fred}/{len(FRED_SERIES)}, "
-            f"Yahoo {updated_yahoo}/{len(YAHOO_SERIES)}"
+            f"최근 실행: {now} | cosd={cosd} | 성공 FRED {updated_fred}/{len(FRED_SERIES)}, "
+            f"Yahoo {updated_yahoo}/{len(YAHOO_SERIES)}{diag_suffix}"
         )
     else:
-        # Preserve existing lastUpdated if offline environment blocked all calls
-        data["sourceNote"] = f"최근 실행({now}): 네트워크 제한으로 기존 검증 수치 유지"
+        data["sourceNote"] = f"최근 실행({now}): 네트워크 제한으로 기존 검증 수치 유지{diag_suffix}"
 
     save_data(data)
-    print(f"Done: FRED={updated_fred}/{len(FRED_SERIES)}, Yahoo={updated_yahoo}/{len(YAHOO_SERIES)}")
-    if failed:
-        print(f"Skipped/fallback ({len(failed)}): " + ", ".join(failed[:8]) + (" ..." if len(failed) > 8 else ""))
+    print(f"Done: FRED={updated_fred}/{len(FRED_SERIES)}, Yahoo={updated_yahoo}/{len(YAHOO_SERIES)} (cosd={cosd})")
+    if failed_fred:
+        print("FRED failed:", ", ".join(failed_fred[:6]))
+    if failed_yahoo:
+        print("Yahoo failed:", ", ".join(failed_yahoo[:6]))
     return 0
 
 
