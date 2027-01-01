@@ -2,8 +2,9 @@
 """Update data.json using only Python standard library.
 
 Sources:
-- FRED public CSV with cosd= (last 24 months only, fast <5KB payload, no API key)
-  with curl fallback if urllib encounters timeout/TLS reset on GitHub runners.
+- FRED official JSON API (if FRED_API_KEY env var is set) OR
+  FRED public CSV with cosd= (~25 months) fetched via `curl --http1.1` FIRST
+  to avoid HTTP/2 stream resets (curl rc 92) on GitHub Actions runners.
 - Yahoo Finance v8 chart JSON
 If any individual indicator fails to fetch, the existing value in data.json is kept.
 """
@@ -30,6 +31,7 @@ USER_AGENT = (
 )
 TIMEOUT = 10
 FRED_LOOKBACK_DAYS = 760  # ~25 months for reliable YoY calculation
+FRED_API_KEY = os.environ.get("FRED_API_KEY", "").strip()
 
 # (item_id, fred_series_id, scale, decimals, mode)
 # mode: "latest" = latest level, "yoy" = percent change vs 12 observations ago
@@ -75,57 +77,42 @@ def fred_start_date() -> str:
     return start.strftime("%Y-%m-%d")
 
 
-def http_get_text(url: str, accept: str = "application/json, text/csv, */*;q=0.8", use_curl_fallback: bool = True) -> str:
-    last_exc: Optional[Exception] = None
+def curl_get_text(url: str, accept: str, http11: bool = False) -> str:
+    cmd = ["curl", "-sS", "-L", "--compressed", "--max-time", str(TIMEOUT), "--connect-timeout", "6"]
+    if http11:
+        cmd.append("--http1.1")
+    cmd.extend([
+        "-A", USER_AGENT,
+        "-H", f"Accept: {accept}",
+        "-H", "Accept-Language: en-US,en;q=0.9",
+        url,
+    ])
+    proc = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=TIMEOUT + 4,
+    )
+    if proc.returncode == 0 and proc.stdout.strip():
+        return proc.stdout
+    err_detail = (proc.stderr or "").strip().replace("\n", " ")[:48]
+    raise RuntimeError(f"curl_rc_{proc.returncode}:{err_detail}")
 
-    # Primary: urllib.request
-    try:
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept": accept,
-                "Accept-Language": "en-US,en;q=0.9",
-                "Connection": "close",
-            },
-        )
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-            return resp.read().decode("utf-8", errors="replace")
-    except Exception as exc:
-        last_exc = exc
 
-    # Fallback: curl (helps when Python urllib encounters TLS resets or slow handshakes on GitHub runners)
-    if use_curl_fallback and shutil.which("curl"):
-        try:
-            proc = subprocess.run(
-                [
-                    "curl",
-                    "-sSL",
-                    "--max-time",
-                    str(TIMEOUT),
-                    "--connect-timeout",
-                    "6",
-                    "-A",
-                    USER_AGENT,
-                    "-H",
-                    f"Accept: {accept}",
-                    url,
-                ],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=TIMEOUT + 4,
-            )
-            if proc.returncode == 0 and proc.stdout.strip():
-                return proc.stdout
-            raise RuntimeError(f"curl_rc_{proc.returncode}:{(proc.stderr or '').strip()[:40]}")
-        except Exception as exc:
-            last_exc = exc
-
-    if last_exc is not None:
-        raise last_exc
-    raise RuntimeError("http_get_failed")
+def urllib_get_text(url: str, accept: str) -> str:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": accept,
+            "Accept-Language": "en-US,en;q=0.9",
+            "Connection": "close",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        return resp.read().decode("utf-8", errors="replace")
 
 
 def parse_fred_csv(text: str) -> List[Tuple[str, float]]:
@@ -147,29 +134,64 @@ def parse_fred_csv(text: str) -> List[Tuple[str, float]]:
     return rows
 
 
+def fetch_fred_api(series_id: str, cosd: str, api_key: str) -> List[Tuple[str, float]]:
+    params = urllib.parse.urlencode({
+        "series_id": series_id,
+        "api_key": api_key,
+        "file_type": "json",
+        "observation_start": cosd,
+    })
+    url = f"https://api.stlouisfed.org/fred/series/observations?{params}"
+    if shutil.which("curl"):
+        raw = curl_get_text(url, accept="application/json, */*;q=0.8", http11=True)
+    else:
+        raw = urllib_get_text(url, accept="application/json, */*;q=0.8")
+    payload = json.loads(raw)
+    rows: List[Tuple[str, float]] = []
+    for obs in payload.get("observations", []):
+        date_str = str(obs.get("date", "")).strip()
+        raw_val = str(obs.get("value", "")).strip()
+        if not raw_val or raw_val == ".":
+            continue
+        try:
+            rows.append((date_str, float(raw_val)))
+        except ValueError:
+            continue
+    return rows
+
+
 def fetch_fred(series_id: str, cosd: str) -> List[Tuple[str, float]]:
+    # 1) Official JSON API if FRED_API_KEY is configured in environment / GitHub Secrets
+    if FRED_API_KEY:
+        rows = fetch_fred_api(series_id, cosd, FRED_API_KEY)
+        if len(rows) >= 2:
+            return rows
+        raise ValueError("api_insufficient_rows")
+
+    # 2) Public CSV via curl --http1.1 FIRST (avoids HTTP/2 stream reset curl rc 92)
     params = urllib.parse.urlencode({"id": series_id, "cosd": cosd})
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?{params}"
-    last_exc: Optional[Exception] = None
-    for attempt in range(2):  # 1 retry
-        try:
-            text = http_get_text(url, accept="text/csv, */*;q=0.8", use_curl_fallback=True)
-            rows = parse_fred_csv(text)
-            if len(rows) >= 2:
-                return rows
-            raise ValueError("insufficient_rows")
-        except Exception as exc:
-            last_exc = exc
-            if attempt == 0:
-                time.sleep(0.4)
-    assert last_exc is not None
-    raise last_exc
+    if shutil.which("curl"):
+        text = curl_get_text(url, accept="text/csv, */*;q=0.8", http11=True)
+    else:
+        text = urllib_get_text(url, accept="text/csv, */*;q=0.8")
+    rows = parse_fred_csv(text)
+    if len(rows) >= 2:
+        return rows
+    raise ValueError("insufficient_rows")
 
 
 def fetch_yahoo(symbol: str) -> Optional[Tuple[float, float, str]]:
     encoded = urllib.parse.quote(symbol, safe="")
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{encoded}?interval=1d&range=5d"
-    raw = http_get_text(url, accept="application/json, */*;q=0.8", use_curl_fallback=True)
+    accept = "application/json, */*;q=0.8"
+    try:
+        raw = urllib_get_text(url, accept=accept)
+    except Exception:
+        if shutil.which("curl"):
+            raw = curl_get_text(url, accept=accept, http11=False)
+        else:
+            raise
     data = json.loads(raw)
     results = data.get("chart", {}).get("result") or []
     if not results:
@@ -203,8 +225,8 @@ def save_data(data: dict) -> None:
 
 def short_err(exc: Exception) -> str:
     msg = str(exc).strip().replace("\n", " ")
-    if len(msg) > 40:
-        msg = msg[:40]
+    if len(msg) > 48:
+        msg = msg[:48]
     return f"{exc.__class__.__name__}:{msg}" if msg else exc.__class__.__name__
 
 
@@ -214,18 +236,20 @@ def main() -> int:
     item_map: Dict[str, dict] = {item["id"]: item for item in items if "id" in item}
 
     updated_fred = 0
+    updated_fred_ids = set()
     updated_yahoo = 0
     failed_fred: List[str] = []
     failed_yahoo: List[str] = []
     cosd = fred_start_date()
+    fred_mode = "API" if FRED_API_KEY else "CSV(http1.1)"
 
-    # 1. FRED public CSV (filtered to last ~25 months)
+    # 1. FRED (curl --http1.1 FIRST, or official JSON API if FRED_API_KEY is set)
     for idx, (item_id, series_id, scale, decimals, mode) in enumerate(FRED_SERIES):
         item = item_map.get(item_id)
         if not item:
             continue
         if idx > 0:
-            time.sleep(0.15)
+            time.sleep(0.1)
         try:
             rows = fetch_fred(series_id, cosd)
             if mode == "yoy":
@@ -247,6 +271,7 @@ def main() -> int:
                 item["prev"] = round(prev_raw * scale, decimals)
                 item["asOf"] = f"{cur_date} FRED"
             updated_fred += 1
+            updated_fred_ids.add(item_id)
         except Exception as exc:
             failed_fred.append(f"{series_id}({short_err(exc)})")
 
@@ -277,10 +302,11 @@ def main() -> int:
         net_liq["prev"] = round((walcl["prev"] - tga["prev"] - rrp["prev"]) / 1000.0, 2)
         net_liq["asOf"] = f"{kst_now_str()} 자동계산"
 
+    # Only recompute spread_10_2 if FRED T10Y2Y didn't update AND us2y was freshly updated
     us10y = item_map.get("us10y")
     us2y = item_map.get("us2y")
     spread = item_map.get("spread_10_2")
-    if us10y and us2y and spread:
+    if us10y and us2y and spread and ("spread_10_2" not in updated_fred_ids) and ("us2y" in updated_fred_ids):
         spread["value"] = round(us10y["value"] - us2y["value"], 2)
         spread["prev"] = round(us10y["prev"] - us2y["prev"], 2)
         spread["asOf"] = f"{kst_now_str()} 자동계산"
@@ -297,26 +323,32 @@ def main() -> int:
     now = kst_now_str()
     diag_parts: List[str] = []
     if failed_fred:
-        diag_parts.append("FRED실패: " + ", ".join(failed_fred[:3]) + (f" 외 {len(failed_fred) - 3}건" if len(failed_fred) > 3 else ""))
+        diag_parts.append(
+            "FRED실패: " + ", ".join(failed_fred[:3]) + (f" 외 {len(failed_fred) - 3}건" if len(failed_fred) > 3 else "")
+        )
     if failed_yahoo:
-        diag_parts.append("Yahoo실패: " + ", ".join(failed_yahoo[:3]) + (f" 외 {len(failed_yahoo) - 3}건" if len(failed_yahoo) > 3 else ""))
+        diag_parts.append(
+            "Yahoo실패: " + ", ".join(failed_yahoo[:3]) + (f" 외 {len(failed_yahoo) - 3}건" if len(failed_yahoo) > 3 else "")
+        )
     diag_suffix = (" | " + " / ".join(diag_parts)) if diag_parts else ""
 
     if total_updated > 0:
         data["lastUpdated"] = f"{now} (자동갱신 FRED {updated_fred}건 · Yahoo {updated_yahoo}건)"
         data["sourceNote"] = (
-            f"최근 실행: {now} | cosd={cosd} | 성공 FRED {updated_fred}/{len(FRED_SERIES)}, "
-            f"Yahoo {updated_yahoo}/{len(YAHOO_SERIES)}{diag_suffix}"
+            f"최근 실행: {now} | mode={fred_mode} | cosd={cosd} | "
+            f"성공 FRED {updated_fred}/{len(FRED_SERIES)}, Yahoo {updated_yahoo}/{len(YAHOO_SERIES)}{diag_suffix}"
         )
     else:
-        data["sourceNote"] = f"최근 실행({now}): 네트워크 제한으로 기존 검증 수치 유지{diag_suffix}"
+        data["sourceNote"] = (
+            f"최근 실행({now}) | mode={fred_mode}: 네트워크 제한으로 기존 검증 수치 유지{diag_suffix}"
+        )
 
     save_data(data)
-    print(f"Done: FRED={updated_fred}/{len(FRED_SERIES)}, Yahoo={updated_yahoo}/{len(YAHOO_SERIES)} (cosd={cosd})")
+    print(f"Done: FRED={updated_fred}/{len(FRED_SERIES)} ({fred_mode}), Yahoo={updated_yahoo}/{len(YAHOO_SERIES)} (cosd={cosd})")
     if failed_fred:
-        print("FRED failed:", ", ".join(failed_fred[:6]))
+        print("FRED failed:", ", ".join(failed_fred[:4]))
     if failed_yahoo:
-        print("Yahoo failed:", ", ".join(failed_yahoo[:6]))
+        print("Yahoo failed:", ", ".join(failed_yahoo[:4]))
     return 0
 
 
