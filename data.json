@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-29 12:20 KST (초기 검증 기준)",
-  "sourceNote": "최근 실행(2026-12-29 12:20 KST): 네트워크 제한으로 기존 검증 수치 유지",
+  "lastUpdated": "2027-01-01 15:21 KST (자동갱신 FRED 0건 · Yahoo 11건)",
+  "sourceNote": "최근 실행: 2027-01-01 15:21 KST | 성공 FRED 0/13, Yahoo 11/11",
   "items": [
     {
       "id": "fed_rate",
@@ -12,7 +12,7 @@
       "id": "net_liq",
       "value": 5.86,
       "prev": 5.9,
-      "asOf": "2026-12-29 12:20 KST 자동계산"
+      "asOf": "2027-01-01 15:21 KST 자동계산"
     },
     {
       "id": "walcl",
@@ -34,9 +34,9 @@
     },
     {
       "id": "us10y",
-      "value": 5.04,
+      "value": 5.2,
       "prev": 5.03,
-      "asOf": "2026-12-24 미 재무부"
+      "asOf": "2027-01-01 04:59 KST Yahoo"
     },
     {
       "id": "us2y",
@@ -46,15 +46,15 @@
     },
     {
       "id": "us30y",
-      "value": 5.43,
-      "prev": 5.42,
-      "asOf": "2026-12-24 미 재무부"
+      "value": 5.58,
+      "prev": 5.43,
+      "asOf": "2027-01-01 04:59 KST Yahoo"
     },
     {
       "id": "spread_10_2",
-      "value": 0.19,
+      "value": 0.35,
       "prev": 0.17,
-      "asOf": "2026-12-29 12:20 KST 자동계산"
+      "asOf": "2027-01-01 15:21 KST 자동계산"
     },
     {
       "id": "real_yield",
@@ -82,15 +82,15 @@
     },
     {
       "id": "dxy",
-      "value": 106.42,
-      "prev": 106.29,
-      "asOf": "2026-12-28 마감"
+      "value": 107.45,
+      "prev": 106.4,
+      "asOf": "2027-01-01 08:00 KST Yahoo"
     },
     {
       "id": "usdkrw",
-      "value": 1334.99,
-      "prev": 1338.14,
-      "asOf": "2026-12-29 12:05 KST"
+      "value": 1326.8,
+      "prev": 1333.25,
+      "asOf": "2027-01-01 15:16 KST Yahoo"
     },
     {
       "id": "hy_oas",
@@ -100,51 +100,51 @@
     },
     {
       "id": "wti",
-      "value": 80.53,
-      "prev": 80.93,
-      "asOf": "2026-12-28 야간"
+      "value": 80.64,
+      "prev": 79.89,
+      "asOf": "2027-01-01 06:59 KST Yahoo"
     },
     {
       "id": "vix",
-      "value": 15.43,
-      "prev": 14.82,
-      "asOf": "2026-12-28 마감"
+      "value": 17.69,
+      "prev": 15.43,
+      "asOf": "2027-01-01 06:15 KST Yahoo"
     },
     {
       "id": "copper",
-      "value": 5.483,
-      "prev": 5.514,
-      "asOf": "2026-12-28 COMEX"
+      "value": 6.026,
+      "prev": 5.395,
+      "asOf": "2027-01-01 06:59 KST Yahoo"
     },
     {
       "id": "gold",
-      "value": 3618.4,
-      "prev": 3646.7,
-      "asOf": "2026-12-28 COMEX"
+      "value": 3588.9,
+      "prev": 3603.1,
+      "asOf": "2027-01-01 06:59 KST Yahoo"
     },
     {
       "id": "cu_au",
-      "value": 1.515,
-      "prev": 1.512,
-      "asOf": "2026-12-29 12:20 KST 자동계산"
+      "value": 1.679,
+      "prev": 1.497,
+      "asOf": "2027-01-01 15:21 KST 자동계산"
     },
     {
       "id": "sp500",
-      "value": 7418.97,
-      "prev": 7430.93,
-      "asOf": "2026-12-28 마감"
+      "value": 7265.61,
+      "prev": 7378.44,
+      "asOf": "2027-01-01 06:30 KST Yahoo"
     },
     {
       "id": "nasdaq",
-      "value": 25090.63,
-      "prev": 25187.15,
-      "asOf": "2026-12-28 마감"
+      "value": 24493.17,
+      "prev": 25028.96,
+      "asOf": "2027-01-01 07:15 KST Yahoo"
     },
     {
       "id": "kospi",
-      "value": 5218.5,
-      "prev": 5139.09,
-      "asOf": "2026-12-29 11:41 KST"
+      "value": 5177.8,
+      "prev": 5173.41,
+      "asOf": "2026-12-30 20:05 KST Yahoo"
     }
   ]
 }
