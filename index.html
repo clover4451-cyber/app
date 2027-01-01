@@ -247,6 +247,79 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    /* Split Sub-Score & Divergence Strip */
+    .split-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .split-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .split-card.red { border-left: 5px solid var(--red); }
+    .split-card.yellow { border-left: 5px solid var(--yellow); }
+    .split-card.green { border-left: 5px solid var(--green); }
+    .split-label {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .split-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .split-val {
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .split-val.red { color: var(--red); }
+    .split-val.yellow { color: var(--yellow); }
+    .split-val.green { color: var(--green); }
+    .split-delta {
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: #475569;
+    }
+    .split-delta.down { color: #dc2626; background: #fef2f2; border-color: #fecaca; }
+    .split-delta.up { color: #059669; background: #ecfdf5; border-color: #a7f3d0; }
+
+    .illusion-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #fdba74;
+      background: #fff7ed;
+      color: #9a3412;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .illusion-banner.show { display: block; }
+
+    @media (max-width: 780px) {
+      .split-strip { grid-template-columns: 1fr; }
+    }
+
     /* Calm Refresh Notice */
     .notice {
       display: none;
@@ -820,6 +893,27 @@
         <button class="btn" id="btnGlossary" type="button">📘 초보자 용어 가이드</button>
       </div>
     </header>
+
+    <!-- Split Sub-Score Strip (Core 5 vs Other 19) -->
+    <section class="split-strip" aria-live="polite">
+      <div class="split-card red" id="splitCoreCard">
+        <div>
+          <div class="split-label">유동성·금리 체감 (핵심 5개)</div>
+          <div class="split-sub">US10Y · 실질금리 · DXY · 순유동성 · HY OAS</div>
+        </div>
+        <div class="split-val red" id="splitCoreVal">이전 --.- → 현재 --.- <span class="split-delta" id="splitCoreDelta">--</span></div>
+      </div>
+      <div class="split-card yellow" id="splitOtherCard">
+        <div>
+          <div class="split-label">실물·증시·기타 반응 (19개)</div>
+          <div class="split-sub">원자재 · 주가지수 · 물가 · 역레포 등 나머지</div>
+        </div>
+        <div class="split-val yellow" id="splitOtherVal">이전 --.- → 현재 --.- <span class="split-delta" id="splitOtherDelta">--</span></div>
+      </div>
+    </section>
+
+    <!-- Automatic Divergence / Illusion Warning -->
+    <div class="illusion-banner" id="illusionBanner" role="alert"></div>
 
     <!-- Calm Inline Notice for Refresh / CORS -->
     <div class="notice" id="statusNotice" role="status">
@@ -1798,7 +1892,7 @@
 
       function getRegimeMeta(score) {
         if (score >= 65) return { cls: "regime-green", text: "🟢 완화 · 우호 국면", color: "#059669" };
-        if (score >= 42) return { cls: "regime-yellow", text: "🟡 중립 · 선별 관찰", color: "#d97706" };
+        if (score >= 45) return { cls: "regime-yellow", text: "🟡 중립 · 선별 관찰", color: "#d97706" };
         return { cls: "regime-red", text: "🔴 경계 · 긴축 우세", color: "#dc2626" };
       }
 
@@ -1926,7 +2020,7 @@
             '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />' +
             '<circle cx="' + cx + '" cy="' + cy + '" r="8" fill="#0f172a" />' +
             '<text x="45" y="182" text-anchor="middle" font-size="12" fill="#dc2626" font-weight="700">경계 (0)</text>' +
-            '<text x="160" y="25" text-anchor="middle" font-size="12" fill="#d97706" font-weight="700">중립 (50)</text>' +
+            '<text x="160" y="25" text-anchor="middle" font-size="12" fill="#d97706" font-weight="700">중립 (45~64.9)</text>' +
             '<text x="275" y="182" text-anchor="middle" font-size="12" fill="#059669" font-weight="700">완화 (100)</text>' +
             '<text x="160" y="126" text-anchor="middle" font-size="32" fill="' + meta.color + '" font-weight="800">' + score.toFixed(1) + '점</text>' +
           '</svg>';
@@ -2003,6 +2097,65 @@
         }).join("");
       }
 
+      function computeSimpleAvg(list, usePrev) {
+        if (!list.length) return 50;
+        var sum = 0;
+        list.forEach(function (i) {
+          var val = usePrev ? i.prev : i.value;
+          sum += evalSubScore(i, val, i.prev);
+        });
+        return Math.round((sum / list.length) * 10) / 10;
+      }
+
+      function renderSplitScores(mainDelta) {
+        var coreItems = state.items.filter(function (i) { return Boolean(CORE_WEIGHT_IDS[i.id]); });
+        var otherItems = state.items.filter(function (i) { return !CORE_WEIGHT_IDS[i.id]; });
+
+        var corePrev = computeSimpleAvg(coreItems, true);
+        var coreCur = computeSimpleAvg(coreItems, false);
+        var coreDelta = Math.round((coreCur - corePrev) * 10) / 10;
+
+        var otherPrev = computeSimpleAvg(otherItems, true);
+        var otherCur = computeSimpleAvg(otherItems, false);
+        var otherDelta = Math.round((otherCur - otherPrev) * 10) / 10;
+
+        function applySplit(cardId, valId, prevS, curS, deltaS) {
+          var cls = curS < 45 ? "red" : curS < 65 ? "yellow" : "green";
+          var card = document.getElementById(cardId);
+          var valEl = document.getElementById(valId);
+          card.className = "split-card " + cls;
+          valEl.className = "split-val " + cls;
+          var dCls = deltaS < 0 ? "down" : deltaS > 0 ? "up" : "";
+          var dText = deltaS < 0 ? "▼ " + deltaS.toFixed(1) + "점" : deltaS > 0 ? "▲ +" + deltaS.toFixed(1) + "점" : "― 0.0점";
+          valEl.innerHTML =
+            "이전 " + prevS.toFixed(1) + " → 현재 " + curS.toFixed(1) +
+            ' <span class="split-delta ' + dCls + '">' + dText + "</span>";
+        }
+
+        applySplit("splitCoreCard", "splitCoreVal", corePrev, coreCur, coreDelta);
+        applySplit("splitOtherCard", "splitOtherVal", otherPrev, otherCur, otherDelta);
+
+        var banner = document.getElementById("illusionBanner");
+        if (mainDelta > 0 && coreDelta < 0) {
+          // Find top 2 upward contributors among non-core items
+          var risers = otherItems.map(function (i) {
+            var p = evalSubScore(i, i.prev, i.prev);
+            var c = evalSubScore(i, i.value, i.prev);
+            return { name: i.nameKo, diff: c - p };
+          }).filter(function (x) { return x.diff > 0.5; })
+            .sort(function (a, b) { return b.diff - a.diff; })
+            .slice(0, 3);
+          var driverText = risers.length
+            ? " (상승 주도: " + risers.map(function (r) { return escapeHtml(r.name) + " +" + r.diff.toFixed(1) + "점"; }).join(", ") + ")"
+            : " (원자재·단기 변수 영향)";
+          banner.textContent = "⚠️ 착시 주의: 총점은 올랐지만(▲ +" + mainDelta.toFixed(1) + "점) 핵심 유동성·금리는 더 조여졌어요(▼ " + coreDelta.toFixed(1) + "점)" + driverText + ".";
+          banner.classList.add("show");
+        } else {
+          banner.classList.remove("show");
+          banner.textContent = "";
+        }
+      }
+
       function renderAll() {
         recalcDerived();
         renderRiskBanner();
@@ -2060,6 +2213,7 @@
         var redChip = document.querySelector('#filterBar [data-filter="red"]');
         if (redChip) redChip.textContent = "🔴 위험·경계 (" + allCounts.red + ")";
 
+        renderSplitScores(deltaScore);
         renderKpis();
         renderGauge(score, meta);
         renderDistribution(allCounts, druckCounts, jangCounts);
