@@ -24,6 +24,8 @@ jobs:
           python-version: "3.12"
 
       - name: Fetch latest macro & market indicators
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python update_data.py
 
       - name: Commit and push updated data.json
