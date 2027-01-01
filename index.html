@@ -884,7 +884,7 @@
           <span class="regime-pill regime-red" id="thermoBadge">계산 중...</span>
           <span class="thermo-delta" id="thermoDeltaText">이전 --.- → 현재 --.-</span>
           <span style="font-size:12px; color:#64748b;" id="thermoCountText">🟢 0 · 🟡 0 · 🔴 0</span>
-          <span class="thermo-method">연속 점수 + 핵심 5대 지표 2배 가중 · 낮을수록 긴축/경계</span>
+          <span class="thermo-method">유동성·금리(핵심 5개) 70% + 실물·증시·기타(19개) 30% · 낮을수록 긴축/경계</span>
         </div>
       </div>
 
@@ -1009,7 +1009,7 @@
     <section class="visuals-grid">
       <div class="viz-card">
         <h3 class="viz-title">🌡️ 유동성 · 리스크 종합 온도계</h3>
-        <p class="viz-sub">연속 점수 + 핵심 5대 지표(US10Y·실질금리·DXY·순유동성·HY OAS) 2배 가중 · 낮을수록 긴축/경계</p>
+        <p class="viz-sub">유동성·금리(핵심 5개) 70% + 실물·증시·기타(19개) 30% · 낮을수록 긴축/경계</p>
         <div id="gaugeContainer" style="width:100%; display:flex; justify-content:center;"></div>
       </div>
       <div class="viz-card">
@@ -1699,7 +1699,8 @@
         var us10 = getItem("us10y");
         var us2 = getItem("us2y");
         var spread = getItem("spread_10_2");
-        if (us10 && us2 && spread) {
+        var spreadFromFred = spread && typeof spread.asOf === "string" && spread.asOf.indexOf("FRED") !== -1;
+        if (us10 && us2 && spread && !spreadFromFred) {
           spread.value = Number((us10.value - us2.value).toFixed(2));
           spread.prev = Number((us10.prev - us2.prev).toFixed(2));
         }
@@ -1878,16 +1879,15 @@
 
       function computeRegimeScore(list, usePrev) {
         if (!list.length) return 50;
-        var weightedSum = 0;
-        var totalWeight = 0;
-        list.forEach(function (i) {
-          var w = getWeight(i);
-          var val = usePrev ? i.prev : i.value;
-          var score = evalSubScore(i, val, i.prev);
-          weightedSum += score * w;
-          totalWeight += w;
-        });
-        return totalWeight > 0 ? Math.round((weightedSum / totalWeight) * 10) / 10 : 50;
+        var core = list.filter(function (i) { return Boolean(CORE_WEIGHT_IDS[i.id]); });
+        var other = list.filter(function (i) { return !CORE_WEIGHT_IDS[i.id]; });
+        if (core.length && other.length) {
+          var coreAvg = core.reduce(function (s, i) { return s + evalSubScore(i, usePrev ? i.prev : i.value, i.prev); }, 0) / core.length;
+          var otherAvg = other.reduce(function (s, i) { return s + evalSubScore(i, usePrev ? i.prev : i.value, i.prev); }, 0) / other.length;
+          return Math.round((coreAvg * 0.7 + otherAvg * 0.3) * 10) / 10;
+        }
+        var sum = list.reduce(function (s, i) { return s + evalSubScore(i, usePrev ? i.prev : i.value, i.prev); }, 0);
+        return Math.round((sum / list.length) * 10) / 10;
       }
 
       function getRegimeMeta(score) {
@@ -1951,7 +1951,7 @@
           var prvS = evalSubScore(i, i.prev, i.prev);
           var worsened = (curS - prvS) < -0.05;
           var badgeHtml = worsened ? '<div class="worsen-chip">⚠️ 빨간불 내 추가 악화 (' + prvS.toFixed(1) + '→' + curS.toFixed(1) + '점)</div>' : '';
-          var coreTag = CORE_WEIGHT_IDS[i.id] ? ' <span class="core-badge">핵심 2×</span>' : '';
+          var coreTag = CORE_WEIGHT_IDS[i.id] ? ' <span class="core-badge">핵심 70%</span>' : '';
           return '' +
             '<div class="risk-item">' +
               '<div class="risk-item-top">' +
@@ -1975,7 +1975,7 @@
         return '' +
           '<tr' + rowCls + '>' +
             '<td>' +
-              '<div class="ind-name">' + escapeHtml(item.nameKo) + ' <span class="ind-en">' + escapeHtml(item.en) + '</span>' + (CORE_WEIGHT_IDS[item.id] ? ' <span class="core-badge">핵심 2×</span>' : '') + '</div>' +
+              '<div class="ind-name">' + escapeHtml(item.nameKo) + ' <span class="ind-en">' + escapeHtml(item.en) + '</span>' + (CORE_WEIGHT_IDS[item.id] ? ' <span class="core-badge">핵심 70%</span>' : '') + '</div>' +
               '<div class="ind-easy">' + escapeHtml(item.easyDesc) + '</div>' +
             '</td>' +
             '<td><span class="' + sourceBadgeClass(item.source) + '">' + escapeHtml(item.source) + '</span></td>' +
@@ -1990,7 +1990,7 @@
             '<td>' +
               '<div class="signal-box">' +
                 '<span class="regime-pill ' + pillCls + '">' + dot + ' ' + escapeHtml(sig.label) + '</span>' +
-                '<span class="score-mini">세부 점수 ' + evalSubScore(item, item.value, item.prev).toFixed(1) + '점' + (CORE_WEIGHT_IDS[item.id] ? ' (가중 2×)' : '') + '</span>' +
+                '<span class="score-mini">세부 점수 ' + evalSubScore(item, item.value, item.prev).toFixed(1) + '점' + (CORE_WEIGHT_IDS[item.id] ? ' (핵심 70% 그룹)' : '') + '</span>' +
                 (isWorsenedInRed(item) ? '<span class="worsen-chip">⚠️ 빨간불 내 추가 악화</span>' : '') +
                 '<span class="dir-hint">' + escapeHtml(item.dirHint) + '</span>' +
               '</div>' +
@@ -2136,8 +2136,7 @@
         applySplit("splitOtherCard", "splitOtherVal", otherPrev, otherCur, otherDelta);
 
         var banner = document.getElementById("illusionBanner");
-        if (mainDelta > 0 && coreDelta < 0) {
-          // Find top 2 upward contributors among non-core items
+        if (coreDelta < 0 && otherDelta > 0) {
           var risers = otherItems.map(function (i) {
             var p = evalSubScore(i, i.prev, i.prev);
             var c = evalSubScore(i, i.value, i.prev);
@@ -2146,9 +2145,9 @@
             .sort(function (a, b) { return b.diff - a.diff; })
             .slice(0, 3);
           var driverText = risers.length
-            ? " (상승 주도: " + risers.map(function (r) { return escapeHtml(r.name) + " +" + r.diff.toFixed(1) + "점"; }).join(", ") + ")"
-            : " (원자재·단기 변수 영향)";
-          banner.textContent = "⚠️ 착시 주의: 총점은 올랐지만(▲ +" + mainDelta.toFixed(1) + "점) 핵심 유동성·금리는 더 조여졌어요(▼ " + coreDelta.toFixed(1) + "점)" + driverText + ".";
+            ? " — 상위 상승: " + risers.map(function (r) { return r.name; }).join(", ")
+            : "";
+          banner.textContent = "⚠️ 온도차 주의: 유동성·금리는 더 조여졌지만(▼ " + coreDelta.toFixed(1) + "점) 실물·증시 지표는 올랐어요(▲ +" + otherDelta.toFixed(1) + "점)" + driverText;
           banner.classList.add("show");
         } else {
           banner.classList.remove("show");
