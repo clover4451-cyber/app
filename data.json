@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2027-01-02 00:57 KST (자동갱신 FRED 13건 · Yahoo 11건)",
-  "sourceNote": "최근 실행: 2027-01-02 00:57 KST | mode=API | cosd=2024-12-02 | 성공 FRED 13/13, Yahoo 11/11",
+  "lastUpdated": "2027-01-02 12:37 KST (자동갱신 FRED 13건 · Yahoo 11건)",
+  "sourceNote": "최근 실행: 2027-01-02 12:37 KST | mode=API | cosd=2024-12-03 | 성공 FRED 13/13, Yahoo 11/11",
   "items": [
     {
       "id": "fed_rate",
@@ -12,7 +12,7 @@
       "id": "net_liq",
       "value": 5.83,
       "prev": 5.86,
-      "asOf": "2027-01-02 00:57 KST 자동계산"
+      "asOf": "2027-01-02 12:37 KST 자동계산"
     },
     {
       "id": "walcl",
@@ -90,7 +90,7 @@
       "id": "usdkrw",
       "value": 1326.8,
       "prev": 1333.25,
-      "asOf": "2027-01-01 19:30 KST Yahoo"
+      "asOf": "2027-01-02 12:30 KST Yahoo"
     },
     {
       "id": "hy_oas",
@@ -126,7 +126,7 @@
       "id": "cu_au",
       "value": 1.679,
       "prev": 1.497,
-      "asOf": "2027-01-02 00:57 KST 자동계산"
+      "asOf": "2027-01-02 12:37 KST 자동계산"
     },
     {
       "id": "sp500",
